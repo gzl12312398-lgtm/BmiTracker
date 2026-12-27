@@ -93,7 +93,7 @@
 - [ ] 在 GitHub 创建仓库 `BmiTracker`，**Private**，初始化时勾 C++ 的 `.gitignore`。
 - [ ] Settings → Collaborators 添加 郭瑨、韦恩琪 为协作者。
 - [ ] Settings → Branches 给 `main` 加保护：禁止 force push，禁止直接 push（看板文档例外，见 §2.6）。
-- [ ] 本地建 `d:\00zuoye\软件开发实习\BmiTracker`，`git clone` 下来，把工程放仓库**根目录**。
+- [ ] 本地建 `d:\00zuoye\SoftwareIntern\BmiTracker`，`git clone` 下来，把工程放仓库**根目录**。
 - [ ] 在仓库 About 里写一句项目简介，贴上本文档链接。
 - [ ] 群里发仓库地址 
 
@@ -191,7 +191,7 @@ git checkout -b feat/m2-dao-gzl     # 当天新建分支
 | CMake 版本 | **≥ 3.20** | `cmake --version` | |
 | Git 身份 | 已配置全局 `user.name` 与 `user.email`，且能 push 到仓库 | `git config --global user.name` / `git push` 试推一次 | |
 | GitHub 权限 | 能 clone、能 push 到 `BmiTracker` | 新建一个测试分支推上去再删掉 | |
-| 开发工具 | **Trae**，能打开 `d:\00zuoye\软件开发实习\BmiTracker` | 打开仓库看到文件树 | |
+| 开发工具 | **Trae**，能打开 `d:\00zuoye\SoftwareIntern\BmiTracker` | 打开仓库看到文件树 | |
 | 最小 Qt 窗口 | 能在本机编译并弹出空白窗口 | 跑通课程第 01 天的 hello Qt demo | |
 
 ### 3.2 尽量一致（不一致需报备）
@@ -235,7 +235,7 @@ git checkout -b feat/m2-dao-gzl     # 当天新建分支
 
 **耿宗链**
 
-- [ ] 建目录 `d:\00zuoye\软件开发实习\BmiTracker`，`git clone` 后把工程放仓库根目录。
+- [ ] 建目录 `d:\00zuoye\SoftwareIntern\BmiTracker`，`git clone` 后把工程放仓库根目录。
 - [ ] 写 `CMakeLists.txt`：`cmake_minimum_required(VERSION 3.20)`、`set(CMAKE_CXX_STANDARD 17)`、`find_package(Qt6 6.5 REQUIRED COMPONENTS Core Widgets Sql)`。
 - [ ] 生成可运行的空 `MainWindow`（标题写 "BMI 体质评估与趋势预测系统"），MinGW 下编译运行通过。
 - [ ] 配好 Trae 的 C++ 识别（`compile_commands.json` / `c_cpp_properties.json`），把配置经验写进 README，让另两人照抄。
