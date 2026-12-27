@@ -34,3 +34,8 @@
 # Build directory & compile commands
 build/
 compile_commands.json
+
+# 本项目本地数据库（说明书 §5.1 / 分工 §2.7）
+*.db
+# M4 打包产物（不入库）
+dist/
