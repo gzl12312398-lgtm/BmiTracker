@@ -28,8 +28,14 @@ add_executable(db_smoke tests/db_smoke.cpp)
 target_include_directories(db_smoke PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(db_smoke PRIVATE Qt6::Core Qt6::Sql)
 
-# M2：以下两个测试程序由各自负责人交付后，再由组长解开注释注册
-# add_executable(db_crud tests/db_crud.cpp)
-# target_link_libraries(db_crud PRIVATE Qt6::Core Qt6::Sql)
-# add_executable(test_core tests/test_core.cpp)
-# target_link_libraries(test_core PRIVATE Qt6::Core)
+# M2：数据层全链路验证（耿宗链）；测试程序直接带上 DAO 实现参与编译
+add_executable(db_crud tests/db_crud.cpp src/data/MeasurementRepository.cpp)
+target_include_directories(db_crud PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_link_libraries(db_crud PRIVATE Qt6::Core Qt6::Sql)
+
+# M2：算法 9 条用例（韦恩琪）；测试程序直接带上算法实现参与编译
+add_executable(test_core tests/test_core.cpp
+    src/core/BmiCalculator.cpp
+    src/core/TrendPredictor.cpp
+    src/core/Validator.cpp)
+target_link_libraries(test_core PRIVATE Qt6::Core)
