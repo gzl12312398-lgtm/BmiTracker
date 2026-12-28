@@ -1,0 +1,16 @@
+{
+    "configurations": [
+        {
+            "name": "MinGW 13.1.0 + Qt 6.8.3",
+            "compileCommands": "${workspaceFolder}/build/compile_commands.json",
+            "includePath": [
+                "${workspaceFolder}/src"
+            ],
+            "compilerPath": "D:/Qt/Tools/mingw1310_64/bin/g++.exe",
+            "cppStandard": "c++17",
+            "cStandard": "c17",
+            "intelliSenseMode": "windows-gcc-x64"
+        }
+    ],
+    "version": 4
+}
