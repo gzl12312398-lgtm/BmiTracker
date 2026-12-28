@@ -26,8 +26,8 @@
 
 | 阶段 | 计划窗口 | 核心产出 | 主责 | 状态 | 实际完成日 | 当前卡点 |
 | --- | --- | --- | --- | --- | --- | --- |
-| **M0** 组队与仓库就绪 | D0 | 仓库可克隆、环境基线全员通过 | 耿宗链 | 未开始 | — | — |
-| **M1** 工程骨架与接口冻结 | D1–D2 | CMake 空窗口工程 + DAO/算法头文件进 main + SQLite 连通 | 耿宗链 | 未开始 | — | — |
+| **M0** 组队与仓库就绪 | D0 | 仓库可克隆、环境基线全员通过 | 耿宗链 | 已完成 | 2026-12-28 | — |
+| **M1** 工程骨架与接口冻结 | D1–D2 | CMake 空窗口工程 + DAO/算法头文件进 main + SQLite 连通 | 耿宗链 | 进行中 | — | — |
 | **M2** 数据层与计算层 | D3–D4 | DAO 全实现 + 三套算法 + 算法自测 9 条 PASS + UI 静态骨架 | 耿宗链 / 韦恩琪 | 未开始 | — | — |
 | **M3** 界面与图表 | D5–D7 | 主窗口 + RecordDialog + ChartWidget 全接通 | 郭瑨 / 韦恩琪 | 未开始 | — | — |
 | **M4** 联调、验收与打包 | D8–D9 | 端到端 7 条全过 + windeployqt 可分发目录 | 全员 | 未开始 | — | — |
@@ -185,14 +185,16 @@ git checkout -b feat/m2-dao-gzl     # 当天新建分支
 
 | 自查项 | 通过标准 | 检查命令 / 方法 | 检查结果 |
 | --- | --- | --- | --- |
-| Qt 主版本 | **Qt 6.x**（Qt5 直接不通过） | `D:\Qt\6.x.x\mingw_64\bin\qmake.exe -v` | |
-| 编译器 | **MinGW 13.1.0 64-bit**（不能用 MSVC） | `D:\Qt\Tools\mingw1310_64\bin\g++.exe --version` | |
-| C++ 标准 | 由 CMake 写死 C++17，本地不要手动升 C++20 | 检查 `CMakeLists.txt` 有 `set(CMAKE_CXX_STANDARD 17)` | |
-| CMake 版本 | **≥ 3.20** | `cmake --version` | |
-| Git 身份 | 已配置全局 `user.name` 与 `user.email`，且能 push 到仓库 | `git config --global user.name` / `git push` 试推一次 | |
-| GitHub 权限 | 能 clone、能 push 到 `BmiTracker` | 新建一个测试分支推上去再删掉 | |
-| 开发工具 | **Trae**，能打开 `d:\00zuoye\SoftwareIntern\BmiTracker` | 打开仓库看到文件树 | |
-| 最小 Qt 窗口 | 能在本机编译并弹出空白窗口 | 跑通课程第 01 天的 hello Qt demo | |
+| Qt 主版本 | **Qt 6.x**（Qt5 直接不通过） | `D:\Qt\6.x.x\mingw_64\bin\qmake.exe -v` | 耿 6.8.3 / 郭 6.10.0 / 韦 6.8.3，均 Qt6 通过 |
+| 编译器 | **MinGW 13.1.0 64-bit**（不能用 MSVC） | `D:\Qt\Tools\mingw1310_64\bin\g++.exe --version` | 三人均 13.1.0 64-bit，通过 |
+| C++ 标准 | 由 CMake 写死 C++17，本地不要手动升 C++20 | 检查 `CMakeLists.txt` 有 `set(CMAKE_CXX_STANDARD 17)` | 已写死，见 M1 `CMakeLists.txt` |
+| CMake 版本 | **≥ 3.20** | `cmake --version` | 耿 4.5.1 / 郭 3.30.5 / 韦 4.5.1，通过 |
+| Git 身份 | 已配置全局 `user.name` 与 `user.email`，且能 push 到仓库 | `git config --global user.name` / `git push` 试推一次 | 耿 gzl12312398-lgtm / 郭 gj / 韦 eee527，通过 |
+| GitHub 权限 | 能 clone、能 push 到 `BmiTracker` | 新建一个测试分支推上去再删掉 | 三人 clone 成功，通过 |
+| 开发工具 | **Trae**，能打开 `d:\00zuoye\SoftwareIntern\BmiTracker` | 打开仓库看到文件树 | 三人均用 Trae，通过 |
+| 最小 Qt 窗口 | 能在本机编译并弹出空白窗口 | 跑通课程第 01 天的 hello Qt demo | 三人均报"通过" |
+
+> **偏差报备**：郭瑨 Qt 小版本 6.10.0，与基线 6.8.3 不同（MinGW 13.1.0 一致）。`find_package(Qt6 6.5 ...)` 可兼容编译，但 M4 打包以组长 6.8.3 的 `windeployqt` 结果为准。
 
 ### 3.2 尽量一致（不一致需报备）
 
