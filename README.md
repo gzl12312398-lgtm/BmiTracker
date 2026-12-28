@@ -80,4 +80,13 @@ BmiTracker/
 
 ## 当前状态
 
-M1（工程骨架与接口冻结）进行中：空窗口可编译运行、DAO 头文件已冻结、SQLite 连通验证通过。
+M2（数据层与计算层）进行中：空窗口可编译运行、数据层接口已冻结、DAO 8 个方法全部实现并通过 `db_crud` 全链路验证（含重启持久化）、三套算法与 9 条用例已由韦恩琪合入 main。郭瑨的 UI 静态骨架待开工。
+
+数据层与算法层的独立验证程序（均在开发机上直接运行，退出码 0 即通过）：
+
+```powershell
+.\build\db_crud.exe            # 建表 → 插 5 条 → 查 → 改 → 删，23 项检查
+.\build\db_crud.exe recheck    # 关掉重启后再读一次，验证数据仍在
+.\build\test_core.exe          # 算法 9 条用例
+.\build\db_smoke.exe           # M1 的 SQLite 连通验证
+```
