@@ -28,8 +28,8 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | **M0** 组队与仓库就绪 | D0 | 仓库可克隆、环境基线全员通过 | 耿宗链 | 已完成 | 2026-12-28 | — |
 | **M1** 工程骨架与接口冻结 | D1–D2 | CMake 空窗口工程 + DAO/算法头文件进 main + SQLite 连通 | 耿宗链 | 已完成 | 2026-12-28 | — |
-| **M2** 数据层与计算层 | D3–D4 | DAO 全实现 + 三套算法 + 算法自测 9 条 PASS + UI 静态骨架 | 耿宗链 / 韦恩琪 | 进行中 | — | DAO 与 9 条用例已进 main；郭瑨 UI 静态骨架未开工 |
-| **M3** 界面与图表 | D5–D7 | 主窗口 + RecordDialog + ChartWidget 全接通 | 郭瑨 / 韦恩琪 | 未开始 | — | — |
+| **M2** 数据层与计算层 | D3–D4 | DAO 全实现 + 三套算法 + 算法自测 9 条 PASS + UI 静态骨架 | 耿宗链 / 韦恩琪 | 进行中 | — | DAO 与 9 条用例已进 main；郭瑨 UI 静态骨架未开工（`feat/ui-gj` 领先 main 0 个提交） |
+| **M3** 界面与图表 | D5–D7 | 主窗口 + RecordDialog + ChartWidget 全接通 | 郭瑨 / 韦恩琪 | 进行中 | — | 韦恩琪图表已完成在 `feat/m3-chart-weq` 待合入；郭瑨主窗口未开工 |
 | **M4** 联调、验收与打包 | D8–D9 | 端到端 7 条全过 + windeployqt 可分发目录 | 全员 | 未开始 | — | — |
 | **M5** 答辩准备 | D10 | PPT ≤10 页 + 演示脚本 + 截图留证 | 全员 | 未开始 | — | — |
 
@@ -90,12 +90,14 @@
 
 ### 2.1 一次性准备（组长 D0 完成）
 
-- [ ] 在 GitHub 创建仓库 `BmiTracker`，**Private**，初始化时勾 C++ 的 `.gitignore`。
-- [ ] Settings → Collaborators 添加 郭瑨、韦恩琪 为协作者。
+- [x] 在 GitHub 创建仓库 `BmiTracker`，**Private**，初始化时勾 C++ 的 `.gitignore`。
+- [x] Settings → Collaborators 添加 郭瑨、韦恩琪 为协作者。
 - [ ] Settings → Branches 给 `main` 加保护：禁止 force push，禁止直接 push（看板文档例外，见 §2.6）。
-- [ ] 本地建 `d:\00zuoye\SoftwareIntern\BmiTracker`，`git clone` 下来，把工程放仓库**根目录**。
+- [x] 本地建 `d:\00zuoye\SoftwareIntern\BmiTracker`，`git clone` 下来，把工程放仓库**根目录**。
 - [ ] 在仓库 About 里写一句项目简介，贴上本文档链接。
-- [ ] 群里发仓库地址 
+- [x] 群里发仓库地址
+
+> 未勾的两项待组长确认：`main` 分支保护是否已开启（韦恩琪曾有 4 个提交直达 main）；仓库 About 是否已填简介。
 
 ### 2.2 分支规则
 
@@ -207,10 +209,10 @@ git checkout -b feat/m2-dao-gzl     # 当天新建分支
 
 ### 3.3 组长的额外动作
 
-- [ ] 在群里发布"环境基线"消息，附 3.1 表格。
-- [ ] 收集三人版本号，登记进 3.1"检查结果"列。
+- [x] 在群里发布"环境基线"消息，附 3.1 表格。
+- [x] 收集三人版本号，登记进 3.1"检查结果"列。
 - [ ] 有人不通过（如装了 Qt5）→ 当天协助补装 Qt 6.8.3 MinGW 64-bit，再开工。
-- [ ] 全员通过后在群里宣布"M1 启动"，并把 §0.1 的 M0 改成 `已完成`。
+- [x] 全员通过后在群里宣布"M1 启动"，并把 §0.1 的 M0 改成 `已完成`。
 
 ---
 
@@ -237,21 +239,21 @@ git checkout -b feat/m2-dao-gzl     # 当天新建分支
 
 **耿宗链**
 
-- [ ] 建目录 `d:\00zuoye\SoftwareIntern\BmiTracker`，`git clone` 后把工程放仓库根目录。
-- [ ] 写 `CMakeLists.txt`：`cmake_minimum_required(VERSION 3.20)`、`set(CMAKE_CXX_STANDARD 17)`、`find_package(Qt6 6.5 REQUIRED COMPONENTS Core Widgets Sql)`。
-- [ ] 生成可运行的空 `MainWindow`（标题写 "BMI 体质评估与趋势预测系统"），MinGW 下编译运行通过。
-- [ ] 配好 Trae 的 C++ 识别（`compile_commands.json` / `c_cpp_properties.json`），把配置经验写进 README，让另两人照抄。
-- [ ] 验证 `QSQLITE` 驱动可用：建库 → 建表 → insert → select，跑通后把这段留成 `tests/db_smoke.cpp`。
-- [ ] 写 `.gitignore`：`build/`、`*.db`、`*.user`、`cmake-build-*/`。
-- [ ] 冻结 `Measurement.h` 与 `MeasurementRepository.h`，push 到 main 并在群里喊"接口已冻结，可以动手了"。
-- [ ] 写 README 初版：三条命令怎么编译、怎么运行。
+- [x] 建目录 `d:\00zuoye\SoftwareIntern\BmiTracker`，`git clone` 后把工程放仓库根目录。
+- [x] 写 `CMakeLists.txt`：`cmake_minimum_required(VERSION 3.20)`、`set(CMAKE_CXX_STANDARD 17)`、`find_package(Qt6 6.5 REQUIRED COMPONENTS Core Widgets Sql)`。
+- [x] 生成可运行的空 `MainWindow`（标题写 "BMI 体质评估与趋势预测系统"），MinGW 下编译运行通过。
+- [x] 配好 Trae 的 C++ 识别（`compile_commands.json` / `c_cpp_properties.json`），把配置经验写进 README，让另两人照抄。
+- [x] 验证 `QSQLITE` 驱动可用：建库 → 建表 → insert → select，跑通后把这段留成 `tests/db_smoke.cpp`。
+- [x] 写 `.gitignore`：`build/`、`*.db`、`*.user`、`cmake-build-*/`。
+- [x] 冻结 `Measurement.h` 与 `MeasurementRepository.h`，push 到 main 并在群里喊"接口已冻结，可以动手了"。**（接口已进 main；群通知待组长补发）**
+- [x] 写 README 初版：三条命令怎么编译、怎么运行。
 
 **韦恩琪**
 
 - [ ] 本机跑通空窗口，确认环境与组长一致。
-- [ ] 按说明书 §9.2，把 `BmiCalculator.h`、`Validator.h`、`TrendPredictor.h` **只写声明**（函数体先留空或 `return {};`），push 到 main。
-- [ ] 按说明书 §9.3，把 `ChartWidget.h` **只写声明**（构造 + `setData` / `setFit` / `setTargetWeight` 三个槽），push 到 main，让郭瑨能在 M2 摆好占位。
-- [ ] 把说明书 §10.1 的 9 条测试用例抄成 `tests/test_core.cpp` 骨架（每条一个 `checkXxx()`，此时全部 FAIL 是正常的）。
+- [x] 按说明书 §9.2，把 `BmiCalculator.h`、`Validator.h`、`TrendPredictor.h` **只写声明**（函数体先留空或 `return {};`），push 到 main。
+- [x] 按说明书 §9.3，把 `ChartWidget.h` **只写声明**（构造 + `setData` / `setFit` / `setTargetWeight` 三个槽），push 到 main，让郭瑨能在 M2 摆好占位。
+- [x] 把说明书 §10.1 的 9 条测试用例抄成 `tests/test_core.cpp` 骨架（每条一个 `checkXxx()`，此时全部 FAIL 是正常的）。
 - [ ] 在群里确认算法签名无误、郭瑨能照此写实时预览。
 
 **郭瑨**
@@ -262,12 +264,14 @@ git checkout -b feat/m2-dao-gzl     # 当天新建分支
 
 ### 4.3 阶段验收（DoD，逐条勾）
 
-- [ ] 一个新克隆者执行 `git clone` → `cmake -B build -G "MinGW Makefiles"` → `cmake --build build` 能出 exe，双击弹窗。
+- [x] 一个新克隆者执行 `git clone` → `cmake -B build -G "MinGW Makefiles"` → `cmake --build build` 能出 exe，双击弹窗。
 - [ ] 三人**都**在本机跑起来过，并在群里报"OK"。
-- [ ] `tests/db_smoke.cpp` 输出 1 行记录，退出码 0。
-- [ ] `Measurement.h`、`MeasurementRepository.h`、三个算法头文件、`ChartWidget.h`**都在 main 分支**。
-- [ ] 仓库里看不到 `build/`、`*.db`。
+- [x] `tests/db_smoke.cpp` 输出 1 行记录，退出码 0。
+- [x] `Measurement.h`、`MeasurementRepository.h`、三个算法头文件、`ChartWidget.h`**都在 main 分支**。
+- [x] 仓库里看不到 `build/`、`*.db`。
 - [ ] 郭瑨的界面草图已发群、无人反对。
+
+> 2026-12-28 复核方式：`git clone` 到全新目录 → CMake 配置 + 编译出 5 个目标（BmiTracker / db_smoke / db_crud / test_core）→ 三个测试程序退出码均为 0。第 2、6 条属组内沟通事项，需组长确认后再勾。
 
 ### 4.4 阶段门
 
@@ -296,22 +300,24 @@ git checkout -b feat/m2-dao-gzl     # 当天新建分支
 
 **耿宗链**
 
-- [ ] 实现 `initSchema()`：建 `profile`、`measurements` 两表 + `idx_measure_date` 索引，重复调用不报错。
-- [ ] 实现 `insert` / `update` / `remove` / `allSortedByDate` / `findByDate` / `profile` / `saveProfile`。
-- [ ] 数据库路径：可执行文件同目录 `bmi_tracker.db`；路径用 `QCoreApplication::applicationDirPath()` 拼接。
-- [ ] 所有 SQL 用**绑定参数**（`prepare` + `addBindValue`），不拼字符串。
-- [ ] 写 `tests/db_crud.cpp` 跑通全链路；关掉重启再查一次，验证持久化。
-- [ ] 每次写失败时打 `qWarning()` 带 `lastError().text()`，方便另外两人定位问题。
+- [x] 实现 `initSchema()`：建 `profile`、`measurements` 两表 + `idx_measure_date` 索引，重复调用不报错。
+- [x] 实现 `insert` / `update` / `remove` / `allSortedByDate` / `findByDate` / `profile` / `saveProfile`。
+- [x] 数据库路径：可执行文件同目录 `bmi_tracker.db`；路径用 `QCoreApplication::applicationDirPath()` 拼接。
+- [x] 所有 SQL 用**绑定参数**（`prepare` + `addBindValue`），不拼字符串。
+- [x] 写 `tests/db_crud.cpp` 跑通全链路；关掉重启再查一次，验证持久化。
+- [x] 每次写失败时打 `qWarning()` 带 `lastError().text()`，方便另外两人定位问题。
 
 **韦恩琪**
 
-- [ ] `BmiCalculator::compute`：`weightKg / (heightCm/100)^2`；`heightCm <= 0` 返回 `0.0` 不崩溃。
-- [ ] `BmiCalculator::classify`：**用未四舍五入的原始 BMI 判定**（口径见说明书 §6.1 注），返回"偏瘦 / 正常 / 超重 / 肥胖"。
-- [ ] `Validator::checkMeasurement`：身高 50–250、体重 10–300、日期不晚于今天、同日重复；错误信息用说明书 §6.3 的原文。
-- [ ] `TrendPredictor::fit`：记录数 < 3 返回 `std::nullopt`；≥3 时取最近 8 条，算斜率、截距、R²。
-- [ ] `TrendPredictor::predict`：按距首条记录的天数外推。
+- [x] `BmiCalculator::compute`：`weightKg / (heightCm/100)^2`；`heightCm <= 0` 返回 `0.0` 不崩溃。
+- [x] `BmiCalculator::classify`：**用未四舍五入的原始 BMI 判定**（口径见说明书 §6.1 注），返回"偏瘦 / 正常 / 超重 / 肥胖"。
+- [x] `Validator::checkMeasurement`：身高 50–250、体重 10–300、日期不晚于今天、同日重复；错误信息用说明书 §6.3 的原文。
+- [x] `TrendPredictor::fit`：记录数 < 3 返回 `std::nullopt`；≥3 时取最近 8 条，算斜率、截距、R²。
+- [x] `TrendPredictor::predict`：按距首条记录的天数外推。
 - [ ] 补齐 `tests/test_core.cpp`，9 条全 PASS 后提交截图到 PR 描述。
 - [ ] 自测通过后在群里通知"算法可用，可以接入"。
+
+> 韦恩琪前 5 条已由组长复跑 `test_core.exe` 确认（9 条 PASS、退出码 0）；第 6 条的"截图贴 PR"与第 7 条群通知仍待她本人完成。
 
 **郭瑨**
 
@@ -324,12 +330,14 @@ git checkout -b feat/m2-dao-gzl     # 当天新建分支
 
 ### 5.3 阶段验收（DoD）
 
-- [ ] `tests/db_crud.cpp` 独立运行完成"建表 → 插入 5 条 → 查询 → 修改 → 删除"，退出码 0。
-- [ ] 关闭程序重新运行，之前插入的数据仍在。
-- [ ] `tests/test_core.cpp` 9 条用例全部 PASS，输出可截图。
+- [x] `tests/db_crud.cpp` 独立运行完成"建表 → 插入 5 条 → 查询 → 修改 → 删除"，退出码 0。
+- [x] 关闭程序重新运行，之前插入的数据仍在。
+- [x] `tests/test_core.cpp` 9 条用例全部 PASS，输出可截图。
 - [ ] 主窗口在 800×600 与 1920×1080 下布局不错位，空数据时表格不报错。
 - [ ] `RecordDialog` 打开后各输入框的上下限正确，非法值输不进去。
-- [ ] DAO 与算法的实现都已在 main 分支。
+- [x] DAO 与算法的实现都已在 main 分支。
+
+> 前 3 条与第 6 条已复核：`db_crud.exe` 23 项 0 失败、`db_crud.exe recheck` 3 项通过、`test_core.exe` 9 条 PASS。第 4、5 条要等郭瑨的界面出来才能验，所以 M2 暂不置为已完成。
 
 ### 5.4 阶段门
 
@@ -497,17 +505,17 @@ git checkout -b feat/m2-dao-gzl     # 当天新建分支
 | 交付物 | 负责人 | 阶段 | 状态 |
 | --- | --- | --- | --- |
 | 可运行的 BmiTracker.exe + 打包目录 | 耿宗链 | M4 | 未开始 |
-| 完整 DAO 与数据持久化 | 耿宗链 | M2 | 未开始 |
+| 完整 DAO 与数据持久化 | 耿宗链 | M2 | 已完成（已进 main，db_crud 23 项 0 失败） |
 | 主窗口 + 录入对话框 | 郭瑨 | M3 | 未开始 |
 | 演示用数据（6–8 条，脚本生成） | 郭瑨 | M4 | 未开始 |
-| 三套算法 + ChartWidget | 韦恩琪 | M2 / M3 | 未开始 |
-| 算法自测 9 条 PASS 截图 | 韦恩琪 | M2 | 未开始 |
-| 项目说明书 .md | 耿宗链 | 全程 | 未开始 |
-| 分工与进度文档（本文档） | 耿宗链 | 全程 | 未开始 |
-| README（编译与运行说明） | 耿宗链 | M4 | 未开始 |
+| 三套算法 + ChartWidget | 韦恩琪 | M2 / M3 | 算法已完成；图表在 `feat/m3-chart-weq` 待合入 |
+| 算法自测 9 条 PASS 截图 | 韦恩琪 | M2 | 输出已验证 PASS 9/9，截图待她补 |
+| 项目说明书 .md | 耿宗链 | 全程 | 进行中 |
+| 分工与进度文档（本文档） | 耿宗链 | 全程 | 进行中 |
+| README（编译与运行说明） | 耿宗链 | M4 | 进行中（编译/运行章节已完成，打包章节待 M4 补） |
 | 答辩 PPT（≤10 页） | 全员 | M5 | 未开始 |
 | 演示视频 1 分钟（可选） | 郭瑨 | M5 | 未开始 |
-| 环境基线自查通过（三人登记） | 全员 | M0 | 未开始 |
+| 环境基线自查通过（三人登记） | 全员 | M0 | 已完成（§3.1 已登记三人版本号） |
 
 ---
 
@@ -534,4 +542,5 @@ git checkout -b feat/m2-dao-gzl     # 当天新建分支
 | --- | --- | --- | --- |
 | 2026-12-26 | v1.0 | 初版：按人组织的任务清单 | 耿宗链 |
 | 2026-12-27 | v2.0 | 改为阶段驱动：新增进度看板（§0）、文件归属表（§1.1）、GitHub 协作流程（§2）、接口冻结时点（§9）；环境基线补充 GitHub 与 Trae 项 | 耿宗链 |
+| 2026-12-28 | v2.1 | 按实测结果回填勾选：M0/M1 完成项、M2 数据层与算法项、§2.1/§3.3/§10 状态；M3 置为进行中；补注未勾原因 | 耿宗链 |
 
