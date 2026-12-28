@@ -78,9 +78,43 @@ BmiTracker/
 2. 仓库里已带 `.vscode/c_cpp_properties.json`，其中 `compileCommands` 指向该文件、`compilerPath` 指向 MinGW 的 `g++.exe`。若你的 Qt 装在别的盘，改这两处路径。
 3. Trae 里按 `Ctrl+Shift+P` → `C/C++: Reset IntelliSense Database`，再重新打开源文件。
 
+## 打包成可分发目录（M4，D8–D9）
+
+答辩机器不装 Qt 也能跑。在组长机器上执行一次（`dist/` 已在 `.gitignore` 里，不进仓库）：
+
+```powershell
+$env:Path = "D:\Qt\Tools\mingw1310_64\bin;D:\Qt\6.8.3\mingw_64\bin;$env:Path"
+cd d:\00zuoye\SoftwareIntern\BmiTracker
+
+cmake --build build -j 8                       # 确保 Release 产物是最新的
+$dist = "d:\00zuoye\SoftwareIntern\BmiTracker\dist\BmiTracker"
+New-Item -ItemType Directory -Force -Path $dist | Out-Null
+Copy-Item "build\BmiTracker.exe" "$dist\BmiTracker.exe" -Force
+
+& "D:\Qt\6.8.3\mingw_64\bin\windeployqt.exe" --release --no-translations "$dist\BmiTracker.exe"
+
+# 只保留 SQLite 驱动，删掉用不到的三个（体积更小，也避免误以为支持 PostgreSQL）
+Remove-Item "$dist\sqldrivers\qsqlmimer.dll", "$dist\sqldrivers\qsqlodbc.dll", `
+            "$dist\sqldrivers\qsqlpsql.dll" -Force
+```
+
+产物：26 个文件、约 38 MB，根目录有 `BmiTracker.exe`、`Qt6Core/Gui/Widgets/Sql/Network/Svg.dll`、`libgcc_s_seh-1.dll`、`libstdc++-6.dll`、`libwinpthread-1.dll`、`D3Dcompiler_47.dll`，子目录 `platforms/qwindows.dll`、`sqldrivers/qsqlite.dll` 等。
+
+**已实测（2026-12-28，M4 预研）**
+
+- 把 `PATH` 缩到只剩 `C:\Windows\system32` 后启动 `dist\BmiTracker.exe`：正常弹出标题为"BMI 体质评估与趋势预测系统"的窗口，说明 Qt 依赖全部来自目录内。
+- 把整个目录拷到 `C:\Users\<你>\AppData\Local\Temp\bmi_demo_pkg`（无 Qt 环境的路径）再启动：同样正常。
+- 把 `db_crud.exe` 临时拷进该目录运行：23 项 0 失败、`recheck` 3 项通过，证明打包后的 `qsqlite.dll` 驱动可用、数据库文件确实落在 exe 同目录。
+
+**注意**
+
+- `bmi_tracker.db` 只有在第一次调用 DAO 后才会生成；M1/M2 的空壳主窗口还不碰数据库，所以此刻双击 exe 看不到 `.db` 文件属正常。等郭瑨的 `MainWindow` 接上 `initSchema()` 后，打包目录里才会出现数据库文件。
+- 每次改动源码后重跑上面整段即可，`windeployqt` 是增量覆盖。
+- 答辩用的 exe 一律取 `dist\BmiTracker\` 里的，不要用 `build\` 里的开发产物。
+
 ## 当前状态
 
-M2（数据层与计算层）进行中：空窗口可编译运行、数据层接口已冻结、DAO 8 个方法全部实现并通过 `db_crud` 全链路验证（含重启持久化）、三套算法与 9 条用例已由韦恩琪合入 main。郭瑨的 UI 静态骨架待开工。
+M2（数据层与计算层）进行中：数据层接口已冻结、DAO 8 个方法全部实现并通过 `db_crud` 全链路验证（含重启持久化）、三套算法与 9 条用例、`ChartWidget` 绘制均已在 main。剩下的界面由郭瑨交付，主窗口一接上 DAO 就能跑通"录入 → 表格 + 图表"。
 
 数据层与算法层的独立验证程序（均在开发机上直接运行，退出码 0 即通过）：
 
