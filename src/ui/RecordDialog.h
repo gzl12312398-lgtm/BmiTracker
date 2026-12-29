@@ -7,9 +7,11 @@
 
 class QDateEdit;
 class QDoubleSpinBox;
+class QEvent;
 class QLabel;
 class QLineEdit;
 class QPushButton;
+class QTableView;
 
 // 录入/编辑记录对话框（说明书 §7.2 / §8.1）
 // 只负责收集输入与实时预览 BMI，不直接访问 DAO；校验与写库由 MainWindow 处理。
@@ -31,6 +33,10 @@ public:
 signals:
     void saveRequested(); // 点击保存：由 MainWindow 校验并写库
 
+protected:
+    // 拦截日历中点到未来日期的点击（日期上限已禁用这些日期），给出就近提示
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
 private slots:
     void onSaveClicked();
     void updatePreview();
@@ -51,5 +57,6 @@ private:
     QLabel* m_generalError = nullptr;
     QPushButton* m_btnSave = nullptr;
     QPushButton* m_btnCancel = nullptr;
+    QTableView* m_calendarView = nullptr;
     int m_id = -1;
 };

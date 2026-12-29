@@ -1,5 +1,6 @@
 #include "ui/RecordDialog.h"
 
+#include <QCalendarWidget>
 #include <QDateEdit>
 #include <QDoubleSpinBox>
 #include <QFormLayout>
@@ -8,7 +9,9 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
+#include <QMouseEvent>
 #include <QPushButton>
+#include <QTableView>
 #include <QVBoxLayout>
 
 #include "core/BmiCalculator.h"
@@ -93,6 +96,11 @@ RecordDialog::RecordDialog(QWidget* parent)
     m_dateEdit->setMaximumDate(QDate::currentDate());
     m_dateEdit->setDate(QDate::currentDate());
     m_dateError = makeErrorLabel();
+    if (auto* calendar = m_dateEdit->calendarWidget()) {
+        m_calendarView = calendar->findChild<QTableView*>(QStringLiteral("qt_calendar_calendarview"));
+        if (m_calendarView)
+            m_calendarView->viewport()->installEventFilter(this);
+    }
     form->addRow(QStringLiteral("日期"), wrapField(m_dateEdit, m_dateError));
 
     // 2. 体重（10–300 kg，1 位小数）
@@ -235,6 +243,28 @@ RecordDialog::RecordDialog(QWidget* parent)
     });
 
     updatePreview();
+}
+
+bool RecordDialog::eventFilter(QObject* watched, QEvent* event)
+{
+    if (m_calendarView && watched == m_calendarView->viewport()
+        && event->type() == QEvent::MouseButtonPress) {
+        auto* mouseEvent = static_cast<QMouseEvent*>(event);
+        const QModelIndex index = m_calendarView->indexAt(mouseEvent->pos());
+        auto* calendar = m_dateEdit->calendarWidget();
+        if (index.isValid() && calendar) {
+            const QDate firstOfMonth(calendar->yearShown(), calendar->monthShown(), 1);
+            const int offset = (firstOfMonth.dayOfWeek() - static_cast<int>(calendar->firstDayOfWeek()) + 7) % 7;
+            const QDate clickedDate = firstOfMonth.addDays(-offset + index.row() * 7 + index.column());
+            if (clickedDate.isValid() && clickedDate > QDate::currentDate()) {
+                setFieldError(m_dateEdit, m_dateError, QStringLiteral("不能录入未来日期"));
+                if (QWidget* popup = calendar->window(); popup && popup != this && popup != window())
+                    popup->close();
+                return true;
+            }
+        }
+    }
+    return QDialog::eventFilter(watched, event);
 }
 
 QLabel* RecordDialog::makeErrorLabel()
