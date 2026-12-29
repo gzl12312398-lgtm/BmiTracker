@@ -17,6 +17,7 @@
 #include <QTimer>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <cmath>
 
 #include "core/BmiCalculator.h"
@@ -277,7 +278,13 @@ int MainWindow::selectedRow() const
 
 void MainWindow::refreshAll()
 {
-    m_records = m_repo.allSortedByDate(); // 默认日期倒序，首行最新
+    m_records = m_repo.allSortedByDate();
+    // 表格与顶部信息卡统一以“最近日期在上”展示，不依赖 DAO 返回顺序
+    std::sort(m_records.begin(), m_records.end(), [](const Measurement& a, const Measurement& b) {
+        if (a.date != b.date)
+            return a.date > b.date;
+        return a.id > b.id;
+    });
     m_profile = m_repo.profile();
 
     updateTable();
