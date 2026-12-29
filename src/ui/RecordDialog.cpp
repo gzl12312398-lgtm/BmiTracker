@@ -15,6 +15,7 @@
 #include <QVBoxLayout>
 
 #include "core/BmiCalculator.h"
+#include "core/Validator.h"
 
 namespace {
 
@@ -257,7 +258,10 @@ bool RecordDialog::eventFilter(QObject* watched, QEvent* event)
             const int offset = (firstOfMonth.dayOfWeek() - static_cast<int>(calendar->firstDayOfWeek()) + 7) % 7;
             const QDate clickedDate = firstOfMonth.addDays(-offset + index.row() * 7 + index.column());
             if (clickedDate.isValid() && clickedDate > QDate::currentDate()) {
-                setFieldError(m_dateEdit, m_dateError, QStringLiteral("不能录入未来日期"));
+                const ValidateResult vr = Validator::checkMeasurement(
+                    m_heightSpin->value(), m_weightSpin->value(), clickedDate, false);
+                if (!vr.ok)
+                    showError(vr.message);
                 if (QWidget* popup = calendar->window(); popup && popup != this && popup != window())
                     popup->close();
                 return true;
@@ -359,39 +363,24 @@ Measurement RecordDialog::measurement() const
 {
     Measurement m;
     m.id = m_id;
-    m.date = m_dateEdit->date();
-    m.weightKg = m_weightSpin->value();
-    m.heightCm = m_heightSpin->value();
+
+    // 读取输入框原始文本，保证范围外文本（如身高 40）能交给 Validator 统一拦截
+    double value = 0.0;
+    m.weightKg = parseSpinText(m_weightSpin, m_weightSpin->findChild<QLineEdit*>()->text(), &value)
+                     ? value
+                     : 0.0;
+    m.heightCm = parseSpinText(m_heightSpin, m_heightSpin->findChild<QLineEdit*>()->text(), &value)
+                     ? value
+                     : 0.0;
+    const QDate rawDate = QDate::fromString(m_dateEdit->findChild<QLineEdit*>()->text().trimmed(),
+                                            m_dateEdit->displayFormat());
+    m.date = rawDate.isValid() ? rawDate : m_dateEdit->date();
     m.note = m_noteEdit->text().trimmed();
     return m;
 }
 
 void RecordDialog::onSaveClicked()
 {
-    clearErrors();
-
-    // 保存前核对行编辑原始文本：输入框范围外的文本会被控件拒绝编辑，
-    // 这里能直接给出就近错误提示并留在对话框，而不是静默回退成旧值后提交
-    double raw = 0.0;
-    if (parseSpinText(m_weightSpin, m_weightSpin->findChild<QLineEdit*>()->text(), &raw)
-        && (raw < m_weightSpin->minimum() || raw > m_weightSpin->maximum())) {
-        setFieldError(m_weightSpin, m_weightError, QStringLiteral("体重需在 10–300 kg 之间"));
-        m_weightSpin->setFocus();
-        return;
-    }
-    if (parseSpinText(m_heightSpin, m_heightSpin->findChild<QLineEdit*>()->text(), &raw)
-        && (raw < m_heightSpin->minimum() || raw > m_heightSpin->maximum())) {
-        setFieldError(m_heightSpin, m_heightError, QStringLiteral("身高需在 50–250 cm 之间"));
-        m_heightSpin->setFocus();
-        return;
-    }
-    const QDate rawDate = QDate::fromString(m_dateEdit->findChild<QLineEdit*>()->text().trimmed(),
-                                            m_dateEdit->displayFormat());
-    if (rawDate.isValid() && rawDate > QDate::currentDate()) {
-        setFieldError(m_dateEdit, m_dateError, QStringLiteral("不能录入未来日期"));
-        m_dateEdit->setFocus();
-        return;
-    }
-
+    // 只负责发出保存请求；校验统一由 MainWindow 调用 Validator 完成
     emit saveRequested();
 }

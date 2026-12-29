@@ -524,29 +524,19 @@ void MainWindow::saveFromDialog(RecordDialog& dlg, bool editing, int editingId)
 {
     Measurement m = dlg.measurement();
 
-    // 第一步：字段合法性校验（同日重复走下方 findByDate 确认框）
-    const ValidateResult vr = Validator::checkMeasurement(m.heightCm, m.weightKg, m.date, false);
+    // 同日重复判定：编辑自己的记录不算重复
+    const std::optional<Measurement> existing = m_repo.findByDate(m.date);
+    const bool sameDateExists = existing.has_value() && (!editing || existing->id != editingId);
+
+    // 唯一校验入口：字段合法性 + 同日重复均走 Validator，失败就近提示、不关闭对话框
+    const ValidateResult vr = Validator::checkMeasurement(m.heightCm, m.weightKg, m.date, sameDateExists);
     if (!vr.ok) {
-        dlg.showError(vr.message); // 就近报错，对话框不关闭
+        dlg.showError(vr.message);
         return;
     }
 
-    // 第二步：同日重复判定（编辑自己的记录不算重复）
-    const std::optional<Measurement> existing = m_repo.findByDate(m.date);
-    const bool conflict = existing.has_value() && (!editing || existing->id != editingId);
-
     bool ok = false;
-    if (conflict) {
-        if (!askQuestion(this, QStringLiteral("日期重复"), QStringLiteral("该日期已有记录，是否覆盖？"),
-                         QStringLiteral("覆盖"), QStringLiteral("取消")))
-            return; // 返回对话框继续修改
-
-        Measurement overwrite = m;
-        overwrite.id = existing->id;
-        ok = m_repo.update(overwrite);
-        if (ok && editing && existing->id != editingId)
-            m_repo.remove(editingId); // 编辑时把日期改到另一条记录上：覆盖后删除原记录
-    } else if (editing) {
+    if (editing) {
         m.id = editingId;
         ok = m_repo.update(m);
     } else {
