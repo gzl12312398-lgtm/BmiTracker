@@ -7,12 +7,35 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLocale>
 #include <QPushButton>
 #include <QVBoxLayout>
 
 #include "core/BmiCalculator.h"
 
 namespace {
+
+// 从 QDoubleSpinBox 行编辑文本（含 " kg" / " cm" 后缀）解析数值
+bool parseSpinText(const QDoubleSpinBox* spin, const QString& text, double* out)
+{
+    QString t = text.trimmed();
+    const QString suffix = spin->suffix();
+    if (!suffix.isEmpty() && t.endsWith(suffix, Qt::CaseInsensitive))
+        t.chop(suffix.size());
+    t = t.trimmed();
+    if (t.isEmpty())
+        return false;
+    const QLocale locale = spin->locale();
+    t.remove(locale.groupSeparator());
+    bool ok = false;
+    double value = locale.toDouble(t, &ok);
+    if (!ok)
+        value = QLocale::c().toDouble(t, &ok);
+    if (!ok)
+        return false;
+    *out = value;
+    return true;
+}
 
 QString classifyColor(const QString& cls)
 {
@@ -161,6 +184,8 @@ RecordDialog::RecordDialog(QWidget* parent)
     m_btnSave->setObjectName(QStringLiteral("btnSave"));
     m_btnSave->setFixedSize(92, 34);
     m_btnSave->setDefault(true);
+    // 点击保存时不抢走输入框焦点，避免超限文本在保存前被静默回退成旧值
+    m_btnSave->setFocusPolicy(Qt::NoFocus);
     m_btnSave->setStyleSheet(QStringLiteral(
         "QPushButton { background-color:#2563EB; color:#FFFFFF; border:none; border-radius:6px; font-weight:600; }"
         "QPushButton:hover { background-color:#1D4ED8; }"
@@ -188,6 +213,25 @@ RecordDialog::RecordDialog(QWidget* parent)
     connect(m_noteEdit, &QLineEdit::textChanged, this, [this] {
         m_generalError->clear();
         m_generalError->hide();
+    });
+
+    // 用户把文本改回合法值时清掉旧错误；输入过程中不提前弹错，点击保存时统一拦截
+    connect(m_weightSpin->findChild<QLineEdit*>(), &QLineEdit::textEdited, this, [this](const QString& text) {
+        double value = 0.0;
+        if (parseSpinText(m_weightSpin, text, &value)
+            && value >= m_weightSpin->minimum() && value <= m_weightSpin->maximum())
+            setFieldError(m_weightSpin, m_weightError, QString());
+    });
+    connect(m_heightSpin->findChild<QLineEdit*>(), &QLineEdit::textEdited, this, [this](const QString& text) {
+        double value = 0.0;
+        if (parseSpinText(m_heightSpin, text, &value)
+            && value >= m_heightSpin->minimum() && value <= m_heightSpin->maximum())
+            setFieldError(m_heightSpin, m_heightError, QString());
+    });
+    connect(m_dateEdit->findChild<QLineEdit*>(), &QLineEdit::textEdited, this, [this](const QString& text) {
+        const QDate parsed = QDate::fromString(text.trimmed(), m_dateEdit->displayFormat());
+        if (parsed.isValid() && parsed <= QDate::currentDate())
+            setFieldError(m_dateEdit, m_dateError, QString());
     });
 
     updatePreview();
@@ -295,5 +339,29 @@ Measurement RecordDialog::measurement() const
 void RecordDialog::onSaveClicked()
 {
     clearErrors();
+
+    // 保存前核对行编辑原始文本：输入框范围外的文本会被控件拒绝编辑，
+    // 这里能直接给出就近错误提示并留在对话框，而不是静默回退成旧值后提交
+    double raw = 0.0;
+    if (parseSpinText(m_weightSpin, m_weightSpin->findChild<QLineEdit*>()->text(), &raw)
+        && (raw < m_weightSpin->minimum() || raw > m_weightSpin->maximum())) {
+        setFieldError(m_weightSpin, m_weightError, QStringLiteral("体重需在 10–300 kg 之间"));
+        m_weightSpin->setFocus();
+        return;
+    }
+    if (parseSpinText(m_heightSpin, m_heightSpin->findChild<QLineEdit*>()->text(), &raw)
+        && (raw < m_heightSpin->minimum() || raw > m_heightSpin->maximum())) {
+        setFieldError(m_heightSpin, m_heightError, QStringLiteral("身高需在 50–250 cm 之间"));
+        m_heightSpin->setFocus();
+        return;
+    }
+    const QDate rawDate = QDate::fromString(m_dateEdit->findChild<QLineEdit*>()->text().trimmed(),
+                                            m_dateEdit->displayFormat());
+    if (rawDate.isValid() && rawDate > QDate::currentDate()) {
+        setFieldError(m_dateEdit, m_dateError, QStringLiteral("不能录入未来日期"));
+        m_dateEdit->setFocus();
+        return;
+    }
+
     emit saveRequested();
 }
