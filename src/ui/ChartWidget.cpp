@@ -134,11 +134,16 @@ void ChartWidget::paintEvent(QPaintEvent*)
         yMin = 60.0;
         yMax = 80.0;
     }
-    double span = yMax - yMin;
-    if (span < 1.0)
-        span = 1.0;
-    yMin -= span * 0.12;
-    yMax += span * 0.12;
+    // 量程过小时（单点或波动极小）固定给 ±2 kg 视野，否则刻度会出现重复的 69.9
+    const double span = yMax - yMin;
+    if (span < 4.0) {
+        const double mid = (yMin + yMax) / 2.0;
+        yMin = mid - 2.0;
+        yMax = mid + 2.0;
+    } else {
+        yMin -= span * 0.12;
+        yMax += span * 0.12;
+    }
 
     const auto xToPx = [&plot, xMin, xMax](double day) {
         return plot.left() + (day - xMin) / (xMax - xMin) * plot.width();
@@ -157,10 +162,18 @@ void ChartWidget::paintEvent(QPaintEvent*)
     labelFont.setPixelSize(11);
     painter.setFont(labelFont);
 
-    // Y 轴：刻度条数随高度变化，避免文字挤在一起
-    const int yTicks = qBound(3, static_cast<int>(plot.height() / 52.0), 7);
-    for (int i = 0; i <= yTicks; ++i) {
-        const double value = yMin + (yMax - yMin) * i / yTicks;
+    // Y 轴：步长取"整"值（0.2/0.5/1/2/5…），保证刻度值唯一、不与网格挤在一起
+    const int maxTicks = qBound(3, static_cast<int>(plot.height() / 52.0), 7);
+    const auto niceStep = [](double raw) {
+        static const double kSteps[] = {0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0};
+        for (double s : kSteps) {
+            if (s >= raw)
+                return s;
+        }
+        return 100.0;
+    };
+    const double step = niceStep((yMax - yMin) / maxTicks);
+    for (double value = std::ceil(yMin / step) * step; value <= yMax + 1e-9; value += step) {
         const double y = yToPx(value);
 
         painter.setPen(QPen(gridColor(), 1, Qt::DashLine));
@@ -186,13 +199,21 @@ void ChartWidget::paintEvent(QPaintEvent*)
     const int maxLabels = qMax(2, static_cast<int>(plot.width() / 62.0));
     const int labelStep = qMax(1, static_cast<int>(std::ceil(static_cast<double>(tickDates.size()) / maxLabels)));
 
-    // 日期标签水平夹紧在控件内，避免最右一个被裁掉
-    const auto drawDateLabel = [this, &painter, &plot](double x, const QDate& date) {
+    // 日期标签水平夹紧在控件内，且与前一个标签保持间距；放不下就跳过（§7.3 不允许文字重叠）
+    // 数据跨年时补上年份，否则 2019-12-29 与 2026-12-29 会显示成同一个"12-29"
+    const bool crossYear = (xMax - xMin) > 365.0;
+    const QString dateFormat = crossYear ? QStringLiteral("yy-MM-dd") : QStringLiteral("MM-dd");
+    double lastLabelRight = -1e9;
+    const auto drawDateLabel = [this, &painter, &plot, &lastLabelRight, &dateFormat](double x,
+                                                                                    const QDate& date) {
         constexpr double labelWidth = 60.0;
         const double left = qBound(0.0, x - labelWidth / 2.0, static_cast<double>(width()) - labelWidth);
+        if (left < lastLabelRight + 8.0)
+            return;
+        lastLabelRight = left + labelWidth;
         painter.setPen(textColor());
         painter.drawText(QRectF(left, plot.bottom() + 6, labelWidth, 16), Qt::AlignCenter,
-                         date.toString(QStringLiteral("MM-dd")));
+                         date.toString(dateFormat));
     };
 
     for (int i = 0; i < tickDates.size(); i += labelStep) {
@@ -285,7 +306,7 @@ void ChartWidget::paintEvent(QPaintEvent*)
         painter.drawText(plot, Qt::AlignCenter, QStringLiteral("数据不足，无法预测"));
     } else if (m_fit->rSquared < 0.2) {
         painter.setPen(QColor(180, 83, 9));
-        painter.drawText(QRectF(plot.left() + 8, plot.top() + 6, plot.width() - 16, 16),
+        painter.drawText(QRectF(plot.left() + 12, plot.top() + 10, plot.width() - 24, 16),
                          Qt::AlignLeft | Qt::AlignVCenter,
                          QStringLiteral("近期波动较大，预测仅供参考"));
     }

@@ -19,8 +19,9 @@ ValidateResult Validator::checkMeasurement(double heightCm, double weightKg,
         return {false, QStringLiteral("不能录入未来日期")};
 
     // 编辑已有记录时调用方必须传 false，否则"重复"的就是自己
+    // 行为是拒绝保存，文案用陈述式，避免"是否覆盖？"让用户误以为可以覆盖
     if (sameDateExists)
-        return {false, QStringLiteral("该日期已有记录，是否覆盖？")};
+        return {false, QStringLiteral("该日期已有记录，请修改日期")};
 
     return {};
 }
