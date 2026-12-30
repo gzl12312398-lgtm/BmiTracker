@@ -1,87 +1,59 @@
-# agents/registry.yaml — 角色注册表
-# 机器可读的"谁 → 交什么 → 放哪"映射。改这里必须同步改 agents/roles/<角色>.md 的 front matter。
-# 校验方式：python scripts/check_agents.py（若未安装 python，见 agents/README.md 的手工清单）
+# agents/registry.yaml — 角色注册表（唯一事实来源）
+#
+# 目的：让三个人在自己电脑上建 Trae 自定义智能体时，角色定义完全一致。
+# 改这里就要同步改 agents/roles/<角色>.md，跑 `python scripts/check_agents.py` 校验。
+#
+# 字段说明：
+#   owner  —— 谁来担这个角色（可多人）
+#   duty   —— 一句话职责
+#   files  —— 该角色负责改的文件（空列表表示不直接改代码，只出结论）
+#   next   —— 交付给谁（用于判断什么时候该切下一个角色会话）
 
 project:
   name: BmiTracker
   full_name: BMI 体质评估与趋势预测系统
   repo: https://github.com/gzl12312398-lgtm/BmiTracker
   members:
-    - id: gzl
-      name: 耿宗链
-      leader: true
-    - id: gj
-      name: 郭瑨
-      leader: false
-    - id: weq
-      name: 韦恩琪
-      leader: false
-
-# 指挥链：上游交付后下游才开工
-chain: [RA, PM, SA, "DBA,BE,FE", QA, OP]
+    - { id: gzl, name: 耿宗链, leader: true }
+    - { id: gj,  name: 郭瑨,   leader: false }
+    - { id: weq, name: 韦恩琪, leader: false }
 
 roles:
   RA:
     name: 需求分析师
-    owners: [gzl]
-    upstream: []
-    downstream: [PM]
-    inputs:
-      - 老师任务书 / 课程要求
-      - 用户访谈、调研记录
-    outputs:
-      - docs/prd/需求分析_V0.1.md
-      - docs/prd/用户故事_V0.1.md
-    gate: 每条需求有编号 FR-xx 与可验收标准
+    owner: 耿宗链
+    duty: 把模糊想法变成可验收的需求条目，并写清验收标准
+    files: []
+    next: [PM]
 
   PM:
     name: 产品经理
-    owners: [gzl]
-    upstream: [RA]
-    downstream: [SA]
-    inputs:
-      - docs/prd/需求分析_V0.1.md
-    outputs:
-      - docs/prd/BmiTracker_PRD_V0.1.md
-      - docs/prd/BmiTracker_PRD_V1.0.md
-      - docs/prd/交接单_PM到SA_V1.0.md
-    gate: PRD V1.0 经 PM/SA/QA 三方评审并签字归档
+    owner: 耿宗链
+    duty: 定范围与优先级，判断某个功能这版做不做
+    files: []
+    next: [SA]
 
   SA:
     name: 系统分析师
-    owners: [gzl]
-    upstream: [PM]
-    downstream: ["DBA,BE,FE"]
-    inputs:
-      - docs/prd/BmiTracker_PRD_V1.0.md
-    outputs:
-      - docs/sdd/BmiTracker_HLD_V1.0.md
-      - docs/uml/系统上下文图.puml
-      - docs/uml/系统架构图.puml
-      - docs/uml/业务流程活动图.puml
-    gate: 模块职责表覆盖 PRD 全部 FR，接口契约冻结
+    owner: 耿宗链
+    duty: 定分层、模块划分与接口契约，让三人能并行开发
+    files: []
+    next: [DBA, BE, FE]
 
   DBA:
     name: 数据库管理员
-    owners: [weq]
-    upstream: [SA]
-    downstream: [BE, FE]
-    inputs:
-      - docs/sdd/BmiTracker_HLD_V1.0.md
-    outputs:
+    owner: 韦恩琪
+    duty: 定表结构、索引、约束，并评审每一条 SQL
+    files:
       - src/data/Measurement.h
       - src/data/MeasurementRepository.h
-      - docs/sdd/数据字典_V1.0.md
-    gate: 表结构、索引、约束与说明书 §5.2 一致
+    next: [BE, FE]
 
   BE:
     name: 后端工程师
-    owners: [weq]
-    upstream: [SA, DBA]
-    downstream: [QA]
-    inputs:
-      - docs/sdd/BmiTracker_HLD_V1.0.md
-    outputs:
+    owner: 韦恩琪
+    duty: 算法计算正确、数据存得住、图表画得出
+    files:
       - src/core/BmiCalculator.h
       - src/core/BmiCalculator.cpp
       - src/core/Validator.h
@@ -92,46 +64,32 @@ roles:
       - src/ui/ChartWidget.h
       - src/ui/ChartWidget.cpp
       - tests/test_core.cpp
-    gate: tests/test_core.cpp 9 条用例全 PASS
+    next: [QA]
 
   FE:
     name: 前端工程师
-    owners: [gj]
-    upstream: [SA, DBA]
-    downstream: [QA]
-    inputs:
-      - docs/sdd/BmiTracker_HLD_V1.0.md
-      - src/core/*.h（算法接口）
-      - src/data/*.h（数据接口）
-    outputs:
+    owner: 郭瑨
+    duty: 界面与交互，让录入三步完成且数据一变三处同步
+    files:
       - src/ui/MainWindow.h
       - src/ui/MainWindow.cpp
       - src/ui/RecordDialog.h
       - src/ui/RecordDialog.cpp
-    gate: 录入 → 表格 + 顶部卡片 + 图表 三处同步刷新
+    next: [QA]
 
   QA:
     name: 测试工程师
-    owners: [gj, weq]
-    upstream: ["BE,FE"]
-    downstream: [OP]
-    inputs:
-      - 全部已合入 main 的代码
-      - docs/prd/BmiTracker_PRD_V1.0.md（验收依据）
-    outputs:
-      - docs/test/测试用例_V1.0.md
-      - docs/test/验收记录_V1.0.md
-      - docs/test/缺陷清单_V1.0.md
-    gate: 说明书 §10.2 的 7 条端到端验收逐条有结论
+    owner: 郭瑨 / 韦恩琪
+    duty: 按验收标准判通过与否，写缺陷清单并分派给归属人
+    files: []
+    next: [OP]
 
   OP:
     name: 运维工程师
-    owners: [gzl]
-    upstream: [QA]
-    downstream: []
-    inputs:
-      - 通过验收的 main 分支
-    outputs:
-      - docs/ops/打包与部署_V1.0.md
+    owner: 耿宗链
+    duty: 构建、打包成拷到别的机器也能双击运行的可分发目录
+    files:
+      - CMakeLists.txt
+      - scripts/check_agents.py
       - dist/BmiTracker/（不进仓库）
-    gate: 拷到无 Qt 环境可启动、能读写数据库
+    next: []

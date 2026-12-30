@@ -1,10 +1,8 @@
 ---
 role: FE
 name: 前端工程师
-owners: [郭瑨]
-upstream: [SA, DBA]
-downstream: [QA]
-outputs:
+owner: 郭瑨
+files:
   - src/ui/MainWindow.h
   - src/ui/MainWindow.cpp
   - src/ui/RecordDialog.h
@@ -70,15 +68,6 @@ refreshAll():
 1. 先搭静态骨架（假数据），确认布局在 800×600 和 1920×1080 都不错位，再接 DAO 和算法。
 2. 每次接一个能力就手点验证一遍：新增 → 表格有没有新行？顶部有没有变？图有没有多点？
 3. 注意焦点问题：点保存按钮不应让输入框内容被静默回退成旧值。
-
-### 交接给 QA 时必须写
-
-填 `agents/templates/交接单.md`，文件名 `docs/test/交接单_FE到QA_V1.0.md`，必须包含：
-
-1. 已实现界面清单与入口
-2. 每个操作的预期表现（供 QA 对照）
-3. 已知瑕疵（例如某分辨率下按钮间距偏紧）
-4. 未做的 P1/P2 项
 
 ### 完成判据
 

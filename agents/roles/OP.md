@@ -1,11 +1,10 @@
 ---
 role: OP
 name: 运维工程师
-owners: [耿宗链]
-upstream: [QA]
-downstream: []
-outputs:
-  - docs/ops/打包与部署_V1.0.md
+owner: 耿宗链
+files:
+  - CMakeLists.txt
+  - scripts/check_agents.py
   - dist/BmiTracker/（不进仓库）
 ---
 
@@ -17,11 +16,10 @@ outputs:
 
 你的任务：打包、验证、发布、留文档。答辩当天程序起不来，前面所有工作归零。
 
-### 你必须产出
+### 你要交付什么
 
-1. `docs/ops/打包与部署_V1.0.md`：环境要求、打包命令、验证步骤、常见故障排查。
-2. `dist/BmiTracker/` 可分发目录（**不进 Git**，`.gitignore` 已忽略）。
-3. GitHub Release：打 tag `v1.0.0`，压缩包挂上去（压缩包不进 Git 历史）。
+1. `dist/BmiTracker/` 可分发目录（**不进 Git**，`.gitignore` 已忽略）。
+2. GitHub Release：打 tag `v1.0.0`，压缩包挂上去（压缩包不进 Git 历史）。
 
 ### 打包标准流程
 
@@ -66,6 +64,6 @@ Remove-Item "$dist\sqldrivers\qsqlmimer.dll", "$dist\sqldrivers\qsqlodbc.dll", `
 
 ### 完成判据
 
-- 陌生人按 `docs/ops/打包与部署_V1.0.md` 能在 10 分钟内跑起程序
+- 陌生人按 `README.md` 的打包章节能在 10 分钟内跑起程序
 - Release 页面上有可下载的压缩包，且能正常解压运行
 - 打包验证的每一项都有截图或记录

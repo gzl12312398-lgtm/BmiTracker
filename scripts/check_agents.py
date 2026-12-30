@@ -5,11 +5,11 @@
 不需要 PyYAML，只用标准库 + 简单解析，保证任何装了 Python 3 的机器都能跑。
 
 检查项：
-1. registry.yaml 里声明的每个角色，在 agents/roles/ 下都有同名 .md
-2. 每个角色文件的 front matter 里 role 与文件名一致
-3. 角色文件 front matter 的 outputs 与 registry.yaml 的 outputs 一致
-4. AGENTS.md、.trae/rules/ 三个文件、docs/ 五个子目录都存在
-5. 角色文件之间的上下游引用都能对上
+1. registry.yaml 能解析出角色
+2. registry.yaml 里声明的每个角色，在 agents/roles/ 下都有同名 .md，反之亦然
+3. 角色文件 front matter 的 role / name / owner / files 与 registry 一致
+4. 每个角色的 next 指向的角色都存在
+5. AGENTS.md、.trae/rules/ 的规则文件、agents/README.md 都存在
 
 用法：python scripts/check_agents.py
 退出码：0 = 全部通过，1 = 有问题
@@ -43,74 +43,83 @@ def read(path):
 
 
 def parse_registry():
-    """解析 registry.yaml，返回 {角色: {"outputs": [...], "upstream": [...], "downstream": [...]}}"""
+    """解析 registry.yaml，返回 {角色: {"name": str, "owner": str, "files": [...], "next": [...]}}"""
     path = os.path.join(ROOT, "agents", "registry.yaml")
     if not os.path.exists(path):
         fail("缺少 agents/registry.yaml")
         return {}
 
-    text = read(path)
     roles = {}
-    in_roles = False
     current = None
     list_key = None
 
-    for raw in text.splitlines():
+    for raw in read(path).splitlines():
         line = raw.rstrip()
         if not line or line.lstrip().startswith("#"):
             continue
-        if re.match(r"^roles:\s*$", line):
-            in_roles = True
-            continue
-        if in_roles and re.match(r"^\S", line):
-            # 回到顶层，roles 段结束
-            in_roles = False
-            current = None
-            continue
-        if not in_roles:
-            continue
 
+        # 角色名行：两个空格缩进 + ROLE:
         m = re.match(r"^  ([A-Z][A-Za-z0-9_]*):\s*$", line)
         if m:
             current = m.group(1)
-            roles[current] = {"outputs": [], "upstream": [], "downstream": []}
+            roles[current] = {"name": "", "owner": "", "files": [], "next": []}
             list_key = None
+            continue
+
+        # 回到顶层（project: 等），角色段结束
+        if re.match(r"^\S", line):
+            current = None
             continue
         if current is None:
             continue
 
-        m = re.match(r"^    (outputs|upstream|downstream):\s*$", line)
+        # 列表型字段
+        m = re.match(r"^    (files|next):\s*(\[.*\])?\s*$", line)
         if m:
             list_key = m.group(1)
+            inline = m.group(2)
+            if inline:
+                items = [x.strip().strip('"') for x in inline.strip("[]").split(",")]
+                roles[current][list_key] = [x for x in items if x]
+                list_key = None
             continue
+
+        # 标量字段
+        m = re.match(r"^    (name|owner|duty):\s*(.+)$", line)
+        if m:
+            roles[current][m.group(1)] = m.group(2).strip().strip('"')
+            list_key = None
+            continue
+
+        # 列表项
         m = re.match(r"^      - (.+)$", line)
         if m and list_key:
             roles[current][list_key].append(m.group(1).strip().strip('"'))
             continue
-        if re.match(r"^    \w", line):
-            list_key = None
 
     return roles
 
 
 def parse_front_matter(path):
-    """解析角色文件的 YAML front matter，返回 dict（outputs 为列表，其余为字符串）"""
+    """解析角色文件的 YAML front matter，返回 dict（files 为列表，其余为字符串）"""
     text = read(path)
     if not text.startswith("---"):
         return {}
     end = text.find("\n---", 3)
     if end < 0:
         return {}
-    block = text[3:end]
     data = {}
     list_key = None
-    for raw in block.splitlines():
+    for raw in text[3:end].splitlines():
         if not raw.strip():
             continue
         m = re.match(r"^(\w+):\s*(.*)$", raw)
         if m:
             key, value = m.group(1), m.group(2).strip()
-            if value:
+            if value == "[]":
+                data[key] = []
+                list_key = None
+            elif value:
                 data[key] = value.strip('"')
                 list_key = None
             else:
@@ -148,8 +157,7 @@ def main():
 
     print("\n=== 2. front matter 与 registry 对齐 ===")
     for name in disk:
-        path = os.path.join(roles_dir, name + ".md")
-        fm = parse_front_matter(path)
+        fm = parse_front_matter(os.path.join(roles_dir, name + ".md"))
         if not fm:
             fail("%s.md 缺少 YAML front matter" % name)
             continue
@@ -158,43 +166,38 @@ def main():
         else:
             ok("%s.md front matter 的 role 字段正确" % name)
 
-        if name in roles:
-            fm_out = sorted(fm.get("outputs", []))
-            reg_out = sorted(roles[name]["outputs"])
-            if fm_out != reg_out:
-                fail("%s 的 outputs 不一致\n      front matter: %s\n      registry    : %s"
-                     % (name, fm_out, reg_out))
+        if name not in roles:
+            continue
+        reg = roles[name]
+        for key in ("name", "owner"):
+            if fm.get(key, "") != reg.get(key, ""):
+                fail("%s 的 %s 不一致：front matter=%r，registry=%r"
+                     % (name, key, fm.get(key, ""), reg.get(key, "")))
             else:
-                ok("%s 的 outputs 与 registry 一致（%d 项）" % (name, len(fm_out)))
+                ok("%s 的 %s 与 registry 一致" % (name, key))
 
-    print("\n=== 3. 流转链路可追溯 ===")
+        fm_files = sorted(fm.get("files", []))
+        reg_files = sorted(reg["files"])
+        if fm_files != reg_files:
+            fail("%s 的 files 不一致\n      front matter: %s\n      registry    : %s"
+                 % (name, fm_files, reg_files))
+        else:
+            ok("%s 的 files 与 registry 一致（%d 项）" % (name, len(fm_files)))
+
+    print("\n=== 3. next 引用可追溯 ===")
     for name, meta in roles.items():
-        for up in meta["upstream"]:
-            for one in [x.strip() for x in up.split(",")]:
-                if one and one not in roles:
-                    fail("%s 的 upstream 指向不存在的角色 %r" % (name, one))
-        for down in meta["downstream"]:
-            for one in [x.strip() for x in down.split(",")]:
-                if one and one not in roles:
-                    fail("%s 的 downstream 指向不存在的角色 %r" % (name, one))
-    ok("上下游引用检查完毕（共 %d 个角色）" % len(roles))
+        for one in meta["next"]:
+            if one not in roles:
+                fail("%s 的 next 指向不存在的角色 %r" % (name, one))
+    ok("next 引用检查完毕（共 %d 个角色）" % len(roles))
 
-    print("\n=== 4. 必备文件与目录 ===")
+    print("\n=== 4. 必备文件 ===")
     required = [
         "AGENTS.md",
-        ".trae/rules/00-project.md",
-        ".trae/rules/01-doc-flow.md",
-        ".trae/rules/02-code-style.md",
         "agents/README.md",
         "agents/registry.yaml",
-        "agents/templates/交接单.md",
-        "agents/templates/PRD-template.md",
-        "agents/templates/HLD-template.md",
-        "agents/templates/周报模板.md",
-        "docs/README.md",
-        "docs/prd/BmiTracker_PRD_V1.0.md",
-        "docs/sdd/BmiTracker_HLD_V1.0.md",
-        "docs/prd", "docs/sdd", "docs/uml", "docs/test", "docs/ops",
+        ".trae/rules/00-project.md",
+        ".trae/rules/02-code-style.md",
     ]
     for rel in required:
         if os.path.exists(os.path.join(ROOT, rel)):

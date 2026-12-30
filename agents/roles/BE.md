@@ -1,10 +1,8 @@
 ---
 role: BE
 name: 后端工程师
-owners: [韦恩琪]
-upstream: [SA, DBA]
-downstream: [QA]
-outputs:
+owner: 韦恩琪
+files:
   - src/core/BmiCalculator.h
   - src/core/BmiCalculator.cpp
   - src/core/Validator.h
@@ -65,15 +63,6 @@ outputs:
 - 不改 `src/ui/MainWindow.*`、`src/ui/RecordDialog.*`（那是 FE 的文件）。
 - 不引入任何第三方库。
 - 提交前没编译过的东西不许 push。
-
-### 交接给 QA 时必须写
-
-填 `agents/templates/交接单.md`，文件名 `docs/test/交接单_BE到QA_V1.0.md`，必须包含：
-
-1. 已实现的方法清单 + 自测结果（几条 PASS、退出码）
-2. 边界用例覆盖了哪些、没覆盖哪些
-3. QA 该重点验什么
-4. 已知风险（例：极端数据下图表刻度表现）
 
 ### 完成判据
 

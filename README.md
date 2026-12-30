@@ -8,28 +8,27 @@ BMI 体质评估与趋势预测系统 —— 单机 Windows 桌面体重与体�
 
 - [项目说明书](BMI体质评估与趋势预测系统-项目说明书.md) —— 需求、模块接口契约、测试与验收标准
 - [项目分工](BMI体质评估与趋势预测系统-项目分工.md) —— 进度看板、文件归属、Git 协作流程
-- [AGENTS.md](AGENTS.md) —— 多智能体协作总纲（8 个角色、文档流转铁律）
-- [agents/README.md](agents/README.md) —— 队友导入步骤（拉代码 → 重启 Trae → 认领角色）
-- [docs/README.md](docs/README.md) —— 文档交付物目录规范
+- [AGENTS.md](AGENTS.md) —— 角色分工总纲（8 个角色、文件归属、硬约束）
+- [agents/README.md](agents/README.md) —— 队友上手：拉代码 → 重启 Trae → 按角色贴提示词
 
 ## 协作规则（多智能体角色分工）
 
-本项目按 **RA / PM / SA / DBA / BE / FE / QA / OP** 八个角色组织，规则与人写的代码一起进版本库：
+三人用 Trae 时的角色定义完全一致，规则与人写的代码一起进版本库：
 
 ```text
-AGENTS.md                总纲：角色表、文档流转铁律、命名规范
-.trae/rules/             Trae 项目规则，克隆后自动加载
-agents/registry.yaml     角色 ↔ 交付物 ↔ 目录 的机器可读映射
-agents/roles/            8 个角色的提示词（可直接粘贴给智能体）
-agents/workflows/        每个阶段的流转说明，含 PM→SA 交接提示词
-agents/templates/        PRD / HLD / 交接单 / 周报 模板
-docs/                    交付物落盘处（prd / sdd / uml / test / ops）
+AGENTS.md                总纲：8 个角色、什么时候找谁、文件归属
+.trae/rules/             Trae 项目规则，克隆后自动加载（提供项目背景知识）
+agents/registry.yaml     角色 ↔ 人 ↔ 负责文件 的唯一事实来源
+agents/roles/            8 个角色的提示词（可整段粘贴给智能体）
+scripts/check_agents.py  校验 registry 与 roles 是否一致
 ```
+
+> `.trae/rules/` 只让 AI 知道"这个项目有 8 个角色、谁负责什么"，**不会自动变成 8 个智能体**；角色靠把 `agents/roles/<角色>.md` 的提示词正文贴进会话或自定义智能体来获得。
 
 校验规则一致性：
 
 ```powershell
-python scripts/check_agents.py     # 42 项检查，退出码 0 即通过
+python scripts/check_agents.py     # 退出码 0 即通过
 ```
 
 ## 环境（硬口径，见说明书 §3.2）
