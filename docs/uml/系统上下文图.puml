@@ -1,0 +1,45 @@
+@startuml 系统上下文图
+' BmiTracker 系统上下文图（第 0 层）
+' 只画系统边界与外部实体，不画内部模块
+title BmiTracker 系统上下文图（第 0 层）
+
+skinparam rectangle {
+    BackgroundColor #EFF6FF
+    BorderColor #2563EB
+}
+skinparam component {
+    BackgroundColor #FFFFFF
+    BorderColor #64748B
+}
+skinparam actor {
+    BackgroundColor #FFFFFF
+    BorderColor #334155
+}
+
+actor "用户" as User
+
+rectangle "BmiTracker\n（BMI 体质评估与趋势预测系统）" as System {
+    usecase "录入与编辑测量记录" as UC1
+    usecase "查看 BMI 分级与历史表格" as UC2
+    usecase "查看趋势图与回归预测" as UC3
+    usecase "设置目标体重" as UC4
+}
+
+database "本地数据库文件\nbmi_tracker.db" as DB
+interface "系统时钟" as Clock
+
+User --> UC1
+User --> UC2
+User --> UC3
+User --> UC4
+
+System --> DB : 建表 / 读写记录与档案
+System --> Clock : 取当天日期（判定未来日期、预测起点）
+
+note right of System
+  系统边界外只有三类外部实体：
+  用户、本地文件系统、系统时钟。
+  不访问网络，无登录，无多用户。
+end note
+
+@enduml
