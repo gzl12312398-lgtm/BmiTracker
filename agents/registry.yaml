@@ -1,0 +1,95 @@
+# agents/registry.yaml — 角色注册表（唯一事实来源）
+#
+# 目的：让三个人在自己电脑上建 Trae 自定义智能体时，角色定义完全一致。
+# 改这里就要同步改 agents/roles/<角色>.md，跑 `python scripts/check_agents.py` 校验。
+#
+# 字段说明：
+#   owner  —— 谁来担这个角色（可多人）
+#   duty   —— 一句话职责
+#   files  —— 该角色负责改的文件（空列表表示不直接改代码，只出结论）
+#   next   —— 交付给谁（用于判断什么时候该切下一个角色会话）
+
+project:
+  name: BmiTracker
+  full_name: BMI 体质评估与趋势预测系统
+  repo: https://github.com/gzl12312398-lgtm/BmiTracker
+  members:
+    - { id: gzl, name: 耿宗链, leader: true }
+    - { id: gj,  name: 郭瑨,   leader: false }
+    - { id: weq, name: 韦恩琪, leader: false }
+
+roles:
+  RA:
+    name: 需求分析师
+    owner: 耿宗链
+    duty: 把模糊想法变成可验收的需求条目，并写清验收标准
+    files: []
+    next: [PM]
+
+  PM:
+    name: 产品经理
+    owner: 耿宗链
+    duty: 定范围与优先级，判断某个功能这版做不做
+    files: []
+    next: [SA]
+
+  SA:
+    name: 系统分析师
+    owner: 耿宗链
+    duty: 定分层、模块划分与接口契约，让三人能并行开发
+    files: []
+    next: [DBA, BE, FE]
+
+  DBA:
+    name: 数据库管理员
+    owner: 韦恩琪
+    duty: 定表结构、索引、约束，并评审每一条 SQL
+    files:
+      - src/data/Measurement.h
+      - src/data/MeasurementRepository.h
+    next: [BE, FE]
+
+  BE:
+    name: 后端工程师
+    owner: 韦恩琪
+    duty: 算法计算正确、数据存得住、图表画得出
+    files:
+      - src/core/BmiCalculator.h
+      - src/core/BmiCalculator.cpp
+      - src/core/Validator.h
+      - src/core/Validator.cpp
+      - src/core/TrendPredictor.h
+      - src/core/TrendPredictor.cpp
+      - src/data/MeasurementRepository.cpp
+      - src/ui/ChartWidget.h
+      - src/ui/ChartWidget.cpp
+      - tests/test_core.cpp
+    next: [QA]
+
+  FE:
+    name: 前端工程师
+    owner: 郭瑨
+    duty: 界面与交互，让录入三步完成且数据一变三处同步
+    files:
+      - src/ui/MainWindow.h
+      - src/ui/MainWindow.cpp
+      - src/ui/RecordDialog.h
+      - src/ui/RecordDialog.cpp
+    next: [QA]
+
+  QA:
+    name: 测试工程师
+    owner: 郭瑨 / 韦恩琪
+    duty: 按验收标准判通过与否，写缺陷清单并分派给归属人
+    files: []
+    next: [OP]
+
+  OP:
+    name: 运维工程师
+    owner: 耿宗链
+    duty: 构建、打包成拷到别的机器也能双击运行的可分发目录
+    files:
+      - CMakeLists.txt
+      - scripts/check_agents.py
+      - dist/BmiTracker/（不进仓库）
+    next: []
