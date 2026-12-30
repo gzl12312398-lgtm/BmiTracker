@@ -192,6 +192,8 @@ def main():
         "agents/templates/HLD-template.md",
         "agents/templates/周报模板.md",
         "docs/README.md",
+        "docs/prd/BmiTracker_PRD_V1.0.md",
+        "docs/sdd/BmiTracker_HLD_V1.0.md",
         "docs/prd", "docs/sdd", "docs/uml", "docs/test", "docs/ops",
     ]
     for rel in required:
