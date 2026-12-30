@@ -1,6 +1,5 @@
 #include "ui/RecordDialog.h"
 
-#include <QCalendarWidget>
 #include <QDateEdit>
 #include <QDoubleSpinBox>
 #include <QFormLayout>
@@ -9,13 +8,10 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
-#include <QMouseEvent>
 #include <QPushButton>
-#include <QTableView>
 #include <QVBoxLayout>
 
 #include "core/BmiCalculator.h"
-#include "core/Validator.h"
 
 namespace {
 
@@ -97,12 +93,17 @@ RecordDialog::RecordDialog(QWidget* parent)
     m_dateEdit->setMaximumDate(QDate::currentDate());
     m_dateEdit->setDate(QDate::currentDate());
     m_dateError = makeErrorLabel();
-    if (auto* calendar = m_dateEdit->calendarWidget()) {
-        m_calendarView = calendar->findChild<QTableView*>(QStringLiteral("qt_calendar_calendarview"));
-        if (m_calendarView)
-            m_calendarView->viewport()->installEventFilter(this);
-    }
-    form->addRow(QStringLiteral("日期"), wrapField(m_dateEdit, m_dateError));
+    auto* dateWrap = new QWidget(this);
+    auto* dateLay = new QVBoxLayout(dateWrap);
+    dateLay->setContentsMargins(0, 0, 0, 0);
+    dateLay->setSpacing(3);
+    dateLay->addWidget(m_dateEdit);
+    auto* dateHint = new QLabel(QStringLiteral("不能录入未来日期"), dateWrap);
+    dateHint->setObjectName(QStringLiteral("dateHint"));
+    dateHint->setStyleSheet(QStringLiteral("color:#64748B; font-size:11px;"));
+    dateLay->addWidget(dateHint);
+    dateLay->addWidget(m_dateError);
+    form->addRow(QStringLiteral("日期"), dateWrap);
 
     // 2. 体重（10–300 kg，1 位小数）
     m_weightSpin = new QDoubleSpinBox(this);
@@ -193,8 +194,8 @@ RecordDialog::RecordDialog(QWidget* parent)
     m_btnSave->setObjectName(QStringLiteral("btnSave"));
     m_btnSave->setFixedSize(92, 34);
     m_btnSave->setDefault(true);
-    // 点击保存时不抢走输入框焦点，避免超限文本在保存前被静默回退成旧值
-    m_btnSave->setFocusPolicy(Qt::NoFocus);
+    // 鼠标点击不抢走输入框焦点，保证超限文本能交由 Validator 拦截；键盘仍可通过 Tab 聚焦
+    m_btnSave->setFocusPolicy(Qt::TabFocus);
     m_btnSave->setStyleSheet(QStringLiteral(
         "QPushButton { background-color:#2563EB; color:#FFFFFF; border:none; border-radius:6px; font-weight:600; }"
         "QPushButton:hover { background-color:#1D4ED8; }"
@@ -225,50 +226,31 @@ RecordDialog::RecordDialog(QWidget* parent)
     });
 
     // 用户把文本改回合法值时清掉旧错误；输入过程中不提前弹错，点击保存时统一拦截
-    connect(m_weightSpin->findChild<QLineEdit*>(), &QLineEdit::textEdited, this, [this](const QString& text) {
-        double value = 0.0;
-        if (parseSpinText(m_weightSpin, text, &value)
-            && value >= m_weightSpin->minimum() && value <= m_weightSpin->maximum())
-            setFieldError(m_weightSpin, m_weightError, QString());
-    });
-    connect(m_heightSpin->findChild<QLineEdit*>(), &QLineEdit::textEdited, this, [this](const QString& text) {
-        double value = 0.0;
-        if (parseSpinText(m_heightSpin, text, &value)
-            && value >= m_heightSpin->minimum() && value <= m_heightSpin->maximum())
-            setFieldError(m_heightSpin, m_heightError, QString());
-    });
-    connect(m_dateEdit->findChild<QLineEdit*>(), &QLineEdit::textEdited, this, [this](const QString& text) {
-        const QDate parsed = QDate::fromString(text.trimmed(), m_dateEdit->displayFormat());
-        if (parsed.isValid() && parsed <= QDate::currentDate())
-            setFieldError(m_dateEdit, m_dateError, QString());
-    });
+    if (auto* weightEdit = m_weightSpin->findChild<QLineEdit*>()) {
+        connect(weightEdit, &QLineEdit::textEdited, this, [this](const QString& text) {
+            double value = 0.0;
+            if (parseSpinText(m_weightSpin, text, &value)
+                && value >= m_weightSpin->minimum() && value <= m_weightSpin->maximum())
+                setFieldError(m_weightSpin, m_weightError, QString());
+        });
+    }
+    if (auto* heightEdit = m_heightSpin->findChild<QLineEdit*>()) {
+        connect(heightEdit, &QLineEdit::textEdited, this, [this](const QString& text) {
+            double value = 0.0;
+            if (parseSpinText(m_heightSpin, text, &value)
+                && value >= m_heightSpin->minimum() && value <= m_heightSpin->maximum())
+                setFieldError(m_heightSpin, m_heightError, QString());
+        });
+    }
+    if (auto* dateEditLine = m_dateEdit->findChild<QLineEdit*>()) {
+        connect(dateEditLine, &QLineEdit::textEdited, this, [this](const QString& text) {
+            const QDate parsed = QDate::fromString(text.trimmed(), m_dateEdit->displayFormat());
+            if (parsed.isValid() && parsed <= QDate::currentDate())
+                setFieldError(m_dateEdit, m_dateError, QString());
+        });
+    }
 
     updatePreview();
-}
-
-bool RecordDialog::eventFilter(QObject* watched, QEvent* event)
-{
-    if (m_calendarView && watched == m_calendarView->viewport()
-        && event->type() == QEvent::MouseButtonPress) {
-        auto* mouseEvent = static_cast<QMouseEvent*>(event);
-        const QModelIndex index = m_calendarView->indexAt(mouseEvent->pos());
-        auto* calendar = m_dateEdit->calendarWidget();
-        if (index.isValid() && calendar) {
-            const QDate firstOfMonth(calendar->yearShown(), calendar->monthShown(), 1);
-            const int offset = (firstOfMonth.dayOfWeek() - static_cast<int>(calendar->firstDayOfWeek()) + 7) % 7;
-            const QDate clickedDate = firstOfMonth.addDays(-offset + index.row() * 7 + index.column());
-            if (clickedDate.isValid() && clickedDate > QDate::currentDate()) {
-                const ValidateResult vr = Validator::checkMeasurement(
-                    m_heightSpin->value(), m_weightSpin->value(), clickedDate, false);
-                if (!vr.ok)
-                    showError(vr.message);
-                if (QWidget* popup = calendar->window(); popup && popup != this && popup != window())
-                    popup->close();
-                return true;
-            }
-        }
-    }
-    return QDialog::eventFilter(watched, event);
 }
 
 QLabel* RecordDialog::makeErrorLabel()
@@ -365,22 +347,42 @@ Measurement RecordDialog::measurement() const
     m.id = m_id;
 
     // 读取输入框原始文本，保证范围外文本（如身高 40）能交给 Validator 统一拦截
-    double value = 0.0;
-    m.weightKg = parseSpinText(m_weightSpin, m_weightSpin->findChild<QLineEdit*>()->text(), &value)
-                     ? value
-                     : 0.0;
-    m.heightCm = parseSpinText(m_heightSpin, m_heightSpin->findChild<QLineEdit*>()->text(), &value)
-                     ? value
-                     : 0.0;
-    const QDate rawDate = QDate::fromString(m_dateEdit->findChild<QLineEdit*>()->text().trimmed(),
-                                            m_dateEdit->displayFormat());
-    m.date = rawDate.isValid() ? rawDate : m_dateEdit->date();
+    const auto readSpinValue = [](const QDoubleSpinBox* spin) {
+        double value = 0.0;
+        if (const auto* edit = spin->findChild<QLineEdit*>()) {
+            if (parseSpinText(spin, edit->text(), &value))
+                return value;
+            return 0.0;
+        }
+        return spin->value();
+    };
+    m.weightKg = readSpinValue(m_weightSpin);
+    m.heightCm = readSpinValue(m_heightSpin);
+    QDate date = m_dateEdit->date();
+    if (const auto* dateLine = m_dateEdit->findChild<QLineEdit*>()) {
+        const QDate rawDate = QDate::fromString(dateLine->text().trimmed(), m_dateEdit->displayFormat());
+        if (rawDate.isValid())
+            date = rawDate;
+    }
+    m.date = date;
     m.note = m_noteEdit->text().trimmed();
     return m;
 }
 
 void RecordDialog::onSaveClicked()
 {
+    // 强制提交合法输入文本；超限文本保留原样，交给 MainWindow 的 Validator 拦截并就近提示
+    const auto commitIfInRange = [](QDoubleSpinBox* spin) {
+        if (const auto* edit = spin->findChild<QLineEdit*>()) {
+            double value = 0.0;
+            if (parseSpinText(spin, edit->text(), &value)
+                && value >= spin->minimum() && value <= spin->maximum())
+                spin->interpretText();
+        }
+    };
+    commitIfInRange(m_weightSpin);
+    commitIfInRange(m_heightSpin);
+    m_dateEdit->interpretText();
     // 只负责发出保存请求；校验统一由 MainWindow 调用 Validator 完成
     emit saveRequested();
 }
