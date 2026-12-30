@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560">
+  <rect width="960" height="560" fill="#ffffff"/>
+
+  <g font-family="Microsoft YaHei" fill="#1f2d3d">
+    <text x="32" y="40" font-size="20" font-weight="bold">图表模块结构与调用关系</text>
+    <text x="32" y="62" font-size="12" fill="#7a8899">UI 只做展示与转发：算法在 core，数据在 data，ChartWidget 不读数据库</text>
+
+    <!-- UI 层 -->
+    <text x="32" y="98" font-size="12" font-weight="bold" fill="#7a8899">UI 层</text>
+    <rect x="96" y="80" width="200" height="74" rx="10" fill="#eef4ff" stroke="#4b7bec" stroke-width="1.4"/>
+    <text x="196" y="110" font-size="14" font-weight="bold" text-anchor="middle">MainWindow</text>
+    <text x="196" y="130" font-size="11" fill="#5b6b7c" text-anchor="middle">拼装 · refreshAll</text>
+    <text x="196" y="146" font-size="11" fill="#5b6b7c" text-anchor="middle">表格 / 顶部信息 / 图表</text>
+
+    <rect x="380" y="80" width="200" height="74" rx="10" fill="#eef4ff" stroke="#4b7bec" stroke-width="1.4"/>
+    <text x="480" y="110" font-size="14" font-weight="bold" text-anchor="middle">RecordDialog</text>
+    <text x="480" y="130" font-size="11" fill="#5b6b7c" text-anchor="middle">录入 · 实时 BMI 预览</text>
+    <text x="480" y="146" font-size="11" fill="#5b6b7c" text-anchor="middle">字段就近错误提示</text>
+
+    <rect x="664" y="80" width="200" height="74" rx="10" fill="#eef4ff" stroke="#0a8f6c" stroke-width="1.6"/>
+    <text x="764" y="110" font-size="14" font-weight="bold" text-anchor="middle">ChartWidget</text>
+    <text x="764" y="130" font-size="11" fill="#5b6b7c" text-anchor="middle">setData / setFit</text>
+    <text x="764" y="146" font-size="11" fill="#5b6b7c" text-anchor="middle">setTargetWeight</text>
+
+    <line x1="32" y1="214" x2="928" y2="214" stroke="#e3e8ef" stroke-width="1"/>
+    <text x="32" y="244" font-size="12" font-weight="bold" fill="#7a8899">core 层（静态方法，不依赖 QWidget）</text>
+
+    <!-- core 层 -->
+    <rect x="96" y="256" width="200" height="66" rx="10" fill="#f2fbf7" stroke="#0a8f6c" stroke-width="1.4"/>
+    <text x="196" y="284" font-size="13" font-weight="bold" text-anchor="middle">BmiCalculator</text>
+    <text x="196" y="304" font-size="11" fill="#5b6b7c" text-anchor="middle">compute / classify</text>
+
+    <rect x="380" y="256" width="200" height="66" rx="10" fill="#f2fbf7" stroke="#0a8f6c" stroke-width="1.4"/>
+    <text x="480" y="284" font-size="13" font-weight="bold" text-anchor="middle">Validator</text>
+    <text x="480" y="304" font-size="11" fill="#5b6b7c" text-anchor="middle">checkMeasurement</text>
+
+    <rect x="664" y="256" width="200" height="66" rx="10" fill="#f2fbf7" stroke="#0a8f6c" stroke-width="1.4"/>
+    <text x="764" y="284" font-size="13" font-weight="bold" text-anchor="middle">TrendPredictor</text>
+    <text x="764" y="304" font-size="11" fill="#5b6b7c" text-anchor="middle">fit（≤8 条）/ predict</text>
+
+    <line x1="32" y1="372" x2="928" y2="372" stroke="#e3e8ef" stroke-width="1"/>
+    <text x="32" y="402" font-size="12" font-weight="bold" fill="#7a8899">data 层</text>
+
+    <!-- data 层 -->
+    <rect x="290" y="414" width="230" height="66" rx="10" fill="#fff7ed" stroke="#d97706" stroke-width="1.4"/>
+    <text x="405" y="442" font-size="13" font-weight="bold" text-anchor="middle">MeasurementRepository</text>
+    <text x="405" y="462" font-size="11" fill="#5b6b7c" text-anchor="middle">allSortedByDate / insert / remove</text>
+
+    <rect x="616" y="414" width="180" height="66" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+    <text x="706" y="442" font-size="13" font-weight="bold" text-anchor="middle">SQLite</text>
+    <text x="706" y="462" font-size="11" fill="#5b6b7c" text-anchor="middle">bmi_tracker.db</text>
+
+    <!-- 调用箭头（显式箭头，兼容 PPT 与 Qt） -->
+    <line x1="296" y1="108" x2="370" y2="108" stroke="#5b6b7c" stroke-width="1.5"/>
+    <polygon points="378,108 368,104 368,112" fill="#5b6b7c"/>
+    <text x="337" y="101" font-size="10" fill="#7a8899" text-anchor="middle">打开</text>
+
+    <line x1="296" y1="132" x2="654" y2="132" stroke="#0a8f6c" stroke-width="1.6"/>
+    <polygon points="662,132 652,128 652,136" fill="#0a8f6c"/>
+    <text x="479" y="176" font-size="10.5" fill="#0a8f6c" text-anchor="middle">setData / setFit / setTargetWeight（任意顺序、多次调用）</text>
+
+    <line x1="476" y1="158" x2="308" y2="246" stroke="#0a8f6c" stroke-width="1.5"/>
+    <polygon points="300,252 304,242 310,247" fill="#0a8f6c"/>
+    <text x="358" y="212" font-size="10" fill="#0a8f6c" text-anchor="middle">输入即算 BMI</text>
+
+    <line x1="196" y1="158" x2="444" y2="246" stroke="#0a8f6c" stroke-width="1.5"/>
+    <polygon points="452,252 441,248 446,241" fill="#0a8f6c"/>
+    <text x="268" y="212" font-size="10" fill="#0a8f6c" text-anchor="middle">保存前校验</text>
+
+    <line x1="240" y1="158" x2="718" y2="247" stroke="#0a8f6c" stroke-width="1.5"/>
+    <polygon points="726,252 715,250 718,242" fill="#0a8f6c"/>
+    <text x="618" y="212" font-size="10" fill="#0a8f6c" text-anchor="middle">fit(records, maxCount=8)</text>
+
+    <polyline points="140,158 140,447 282,447" fill="none" stroke="#d97706" stroke-width="1.5"/>
+    <polygon points="290,447 280,443 280,451" fill="#d97706"/>
+    <text x="130" y="330" font-size="10" fill="#d97706" text-anchor="middle">增</text>
+    <text x="130" y="344" font-size="10" fill="#d97706" text-anchor="middle">删</text>
+    <text x="130" y="358" font-size="10" fill="#d97706" text-anchor="middle">改</text>
+    <text x="130" y="372" font-size="10" fill="#d97706" text-anchor="middle">查</text>
+
+    <line x1="522" y1="447" x2="604" y2="447" stroke="#94a3b8" stroke-width="1.5"/>
+    <polygon points="612,447 602,443 602,451" fill="#94a3b8"/>
+    <text x="567" y="440" font-size="10" fill="#7a8899" text-anchor="middle">SQL</text>
+
+    <line x1="764" y1="160" x2="764" y2="250" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="5 4"/>
+    <text x="772" y="200" font-size="10" fill="#94a3b8">无依赖</text>
+
+    <!-- 图例 -->
+    <line x1="32" y1="514" x2="64" y2="514" stroke="#0a8f6c" stroke-width="1.8"/>
+    <polygon points="72,514 62,510 62,518" fill="#0a8f6c"/>
+    <text x="80" y="518" font-size="11" fill="#5b6b7c">算法调用</text>
+
+    <line x1="170" y1="514" x2="202" y2="514" stroke="#d97706" stroke-width="1.8"/>
+    <polygon points="210,514 200,510 200,518" fill="#d97706"/>
+    <text x="218" y="518" font-size="11" fill="#5b6b7c">数据访问</text>
+
+    <line x1="308" y1="514" x2="348" y2="514" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="5 4"/>
+    <text x="356" y="518" font-size="11" fill="#5b6b7c">无直接依赖（图表不读库）</text>
+  </g>
+</svg>
