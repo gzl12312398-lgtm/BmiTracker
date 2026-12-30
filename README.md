@@ -115,9 +115,17 @@ Remove-Item "$dist\sqldrivers\qsqlmimer.dll", "$dist\sqldrivers\qsqlodbc.dll", `
 
 ## 当前状态
 
-M2（数据层与计算层）已完成；M3（界面与图表）已进入待验收：主窗口、`RecordDialog`、`ChartWidget` 全部接通并进 main，端到端 §10.2 第 1/3/4/5/6/7 条已实测通过（记录见[项目说明书](BMI体质评估与趋势预测系统-项目说明书.md) §10.2），第 2 条待 `feat/m3-mainwindow-gj` 合入后补测；同日重复已按说明书 §6.3 改为拒绝保存并就近提示。
+M2（数据层与计算层）已完成；M3（界面与图表）已进入待验收：主窗口、`RecordDialog`、`ChartWidget` 全部接通并进 main，端到端 §10.2 七条已全部实测通过（记录见[项目说明书](BMI体质评估与趋势预测系统-项目说明书.md) §10.2）；同日重复已按说明书 §6.3 改为拒绝保存并就近提示。
 
-M4（联调与打包）进行中：`dist\BmiTracker\` 自包含目录已在本机重打并实测，剩 `assets/demo_seed.sql`、§10.3 补充测试结论与 tag `v1.0.0`。
+M4（联调与打包）进行中：`dist\BmiTracker\` 自包含目录已在本机重打并实测；演示数据脚本 `assets/demo_seed.sql` 已补齐（8 条跨 4 周的相对日期数据，可重复执行）；剩 §10.3 补充测试结论与 tag `v1.0.0`。
+
+灌入演示数据（在 `dist\BmiTracker\` 目录内执行，会清空现有记录）：
+
+```powershell
+sqlite3 bmi_tracker.db ".read ..\..\assets\demo_seed.sql"
+```
+
+没有 `sqlite3` 命令行时，用任意 SQLite 工具打开 exe 同目录的 `bmi_tracker.db` 执行同名脚本即可。
 
 数据层与算法层的独立验证程序（均在开发机上直接运行，退出码 0 即通过）：
 
