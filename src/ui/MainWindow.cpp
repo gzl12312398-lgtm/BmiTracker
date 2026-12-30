@@ -12,6 +12,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QResizeEvent>
+#include <QShortcut>
 #include <QTableWidget>
 #include <QTableWidgetItem>
 #include <QTimer>
@@ -195,7 +196,7 @@ void MainWindow::setupUi()
     // ---------- 右侧按钮组 ----------
     auto* right = new QVBoxLayout;
     right->setContentsMargins(0, 0, 0, 0);
-    right->setSpacing(10);
+    right->setSpacing(12);
 
     const auto makeButton = [central](const QString& text, const QString& name) {
         auto* btn = new QPushButton(text, central);
@@ -231,6 +232,10 @@ void MainWindow::setupUi()
     connect(m_btnExit, &QPushButton::clicked, this, &QMainWindow::close);
     connect(m_table, &QTableWidget::itemSelectionChanged, this, &MainWindow::updateButtonStates);
     connect(this, &MainWindow::dataChanged, this, &MainWindow::refreshAll);
+
+    // 隐藏快捷键：一键生成 8 条演示数据（M4，与 assets/demo_seed.sql 一致）
+    auto* demoShortcut = new QShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+D")), this);
+    connect(demoShortcut, &QShortcut::activated, this, &MainWindow::onGenerateDemoData);
 
     // 表格右键菜单：编辑 / 删除（P1）
     connect(m_table, &QTableWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
@@ -479,7 +484,7 @@ void MainWindow::onSetTarget()
     auto* layout = new QVBoxLayout(&targetDlg);
     layout->setContentsMargins(20, 18, 20, 16);
     layout->setSpacing(12);
-    layout->addWidget(new QLabel(QStringLiteral("目标体重 (kg)："), &targetDlg));
+    layout->addWidget(new QLabel(QStringLiteral("目标体重（kg）："), &targetDlg));
 
     auto* spin = new QDoubleSpinBox(&targetDlg);
     spin->setRange(10.0, 300.0);
@@ -515,6 +520,67 @@ void MainWindow::onSetTarget()
 
     if (!m_repo.saveProfile(p)) {
         showWarning(this, QStringLiteral("保存失败"), QStringLiteral("保存目标体重失败，请稍后重试"));
+        return;
+    }
+    emit dataChanged();
+}
+
+void MainWindow::onGenerateDemoData()
+{
+    if (!m_records.isEmpty()) {
+        if (!askQuestion(this, QStringLiteral("生成演示数据"),
+                         QStringLiteral("将清空当前 %1 条记录并生成 8 条演示数据，是否继续？")
+                             .arg(m_records.size()),
+                         QStringLiteral("生成"), QStringLiteral("取消")))
+            return;
+    }
+
+    struct DemoRow {
+        int daysAgo;
+        double weightKg;
+        QString note;
+    };
+    const QList<DemoRow> demoRows = {
+        {28, 74.2, QStringLiteral("第1天：开始记录")},
+        {24, 73.6, QStringLiteral("晨起空腹")},
+        {20, 73.1, QStringLiteral("晨起空腹")},
+        {16, 72.4, QStringLiteral("晚饭前")},
+        {12, 71.8, QStringLiteral("晨起空腹")},
+        {8, 71.6, QStringLiteral("出差，酒店体重秤")},
+        {4, 70.8, QStringLiteral("晨起空腹")},
+        {0, 70.2, QStringLiteral("晨起空腹")},
+    };
+
+    bool ok = true;
+    for (const Measurement& m : m_records) {
+        if (!m_repo.remove(m.id)) {
+            ok = false;
+            break;
+        }
+    }
+    const QDate today = QDate::currentDate();
+    for (const DemoRow& row : demoRows) {
+        if (!ok)
+            break;
+        Measurement m;
+        m.date = today.addDays(-row.daysAgo);
+        m.weightKg = row.weightKg;
+        m.heightCm = 175.0;
+        m.note = row.note;
+        ok = m_repo.insert(m);
+    }
+    if (ok) {
+        Profile p = m_profile.value_or(Profile{});
+        p.heightCm = 175.0;
+        p.gender = QStringLiteral("男");
+        p.birthYear = 1998;
+        p.targetWeightKg = 68.0;
+        ok = m_repo.saveProfile(p);
+    }
+
+    if (!ok) {
+        showWarning(this, QStringLiteral("生成失败"), QStringLiteral("生成演示数据失败，请稍后重试"));
+        refreshAll();
         return;
     }
     emit dataChanged();

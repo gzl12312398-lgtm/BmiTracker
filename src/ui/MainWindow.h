@@ -37,6 +37,7 @@ private slots:
     void onEdit();
     void onRemove();
     void onSetTarget();
+    void onGenerateDemoData();
     void updateButtonStates();
 
 private:
