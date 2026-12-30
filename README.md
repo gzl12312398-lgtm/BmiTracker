@@ -98,23 +98,26 @@ Remove-Item "$dist\sqldrivers\qsqlmimer.dll", "$dist\sqldrivers\qsqlodbc.dll", `
             "$dist\sqldrivers\qsqlpsql.dll" -Force
 ```
 
-产物：26 个文件、约 38 MB，根目录有 `BmiTracker.exe`、`Qt6Core/Gui/Widgets/Sql/Network/Svg.dll`、`libgcc_s_seh-1.dll`、`libstdc++-6.dll`、`libwinpthread-1.dll`、`D3Dcompiler_47.dll`，子目录 `platforms/qwindows.dll`、`sqldrivers/qsqlite.dll` 等。
+产物：24 个文件、约 37.7 MB，根目录有 `BmiTracker.exe`、`Qt6Core/Gui/Widgets/Sql/Network/Svg.dll`、`libgcc_s_seh-1.dll`、`libstdc++-6.dll`、`libwinpthread-1.dll`、`D3Dcompiler_47.dll`，子目录 `platforms/qwindows.dll`、`sqldrivers/qsqlite.dll` 等。
 
-**已实测（2026-12-28，M4 预研）**
+**已实测（2026-12-30，main = `a656b41`）**
 
 - 把 `PATH` 缩到只剩 `C:\Windows\system32` 后启动 `dist\BmiTracker.exe`：正常弹出标题为"BMI 体质评估与趋势预测系统"的窗口，说明 Qt 依赖全部来自目录内。
-- 把整个目录拷到 `C:\Users\<你>\AppData\Local\Temp\bmi_demo_pkg`（无 Qt 环境的路径）再启动：同样正常。
-- 把 `db_crud.exe` 临时拷进该目录运行：23 项 0 失败、`recheck` 3 项通过，证明打包后的 `qsqlite.dll` 驱动可用、数据库文件确实落在 exe 同目录。
+- 把整个目录拷到 `%TEMP%\bmi_demo_m3`（无 Qt 环境的路径）再启动：同样正常，进程加载的是目录内 `sqldrivers\qsqlite.dll`。
+- 删掉目录里的 `bmi_tracker.db` 后启动：界面显示"暂无记录"、图表提示"暂无数据，请先录入记录"，同目录自动重建数据库。
+- 录入/编辑/删除后关闭程序再打开：4 条记录仍在，图表按历史点 + 预测虚线 + 目标线重绘。
 
 **注意**
 
-- `bmi_tracker.db` 只有在第一次调用 DAO 后才会生成；M1/M2 的空壳主窗口还不碰数据库，所以此刻双击 exe 看不到 `.db` 文件属正常。等郭瑨的 `MainWindow` 接上 `initSchema()` 后，打包目录里才会出现数据库文件。
+- `bmi_tracker.db` 在首次 `initSchema()` 时生成，落在 exe 同目录；目录里没有 `.db` 说明还没启动过或刚被删掉，首次启动会自动重建。
 - 每次改动源码后重跑上面整段即可，`windeployqt` 是增量覆盖。
 - 答辩用的 exe 一律取 `dist\BmiTracker\` 里的，不要用 `build\` 里的开发产物。
 
 ## 当前状态
 
-M2（数据层与计算层）进行中：数据层接口已冻结、DAO 8 个方法全部实现并通过 `db_crud` 全链路验证（含重启持久化）、三套算法与 9 条用例、`ChartWidget` 绘制均已在 main。剩下的界面由郭瑨交付，主窗口一接上 DAO 就能跑通"录入 → 表格 + 图表"。
+M2（数据层与计算层）已完成；M3（界面与图表）已进入待验收：主窗口、`RecordDialog`、`ChartWidget` 全部接通并进 main，端到端 §10.2 第 1/3/4/5/6/7 条已实测通过（记录见[项目说明书](BMI体质评估与趋势预测系统-项目说明书.md) §10.2），第 2 条待 `feat/m3-mainwindow-gj` 合入后补测；同日重复已按说明书 §6.3 改为拒绝保存并就近提示。
+
+M4（联调与打包）进行中：`dist\BmiTracker\` 自包含目录已在本机重打并实测，剩 `assets/demo_seed.sql`、§10.3 补充测试结论与 tag `v1.0.0`。
 
 数据层与算法层的独立验证程序（均在开发机上直接运行，退出码 0 即通过）：
 
